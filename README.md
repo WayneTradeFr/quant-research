@@ -29,7 +29,7 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 | Trend following | [Donchian TrendFollow (XAUUSD M30)](strategies/trend/donchian/README.md) | XAUUSD, M30 | Publié |
 | Trend following | [SuperTrend + pullback (XAUUSD M30)](strategies/trend/supertrend/README.md) | XAUUSD, M30 | Publié |
 | Trend following | [ADX/DMI close-only (XAUUSD H1)](strategies/trend/adx-dmi/README.md) | XAUUSD, H1 | Publié |
-| Trend following | [Chandelier Exit : breakout de clôtures + stop ATR (BTCUSD H1)](strategies/trend/chandelier-exit/README.md) | BTCUSD, H1 | Publié |
+| Trend following | [Chandelier Exit : breakout de clôtures, filtres ER et EMA (BTCUSD H1)](strategies/trend/chandelier-exit/README.md) | BTCUSD, H1 | Publié |
 | Analyse | [AMRM : post-mortem d'un faux avantage](research/amrm-postmortem/README.md) | XAUUSD, H1 | Publié |
 | Benchmark | [Comparaison avec l'achat-conservation de l'or](research/buy-and-hold-benchmark/README.md) | XAUUSD / or | Publié |
 
@@ -61,6 +61,8 @@ quant-research/
 │       │   └── yearly_returns.csv
 │       └── chandelier-exit/
 │           ├── src/Chandelier_Exit_EA_v2.mq5
+│           ├── src/Chandelier_Exit_EA_v3.mq5
+│           ├── Chandelier_Exit_v3_BTCUSD_H1_ER_EMA300.set
 │           ├── Chandelier_Exit_BTCUSD_H1_ER.set
 │           ├── Chandelier_Exit_BTCUSD_H1_noER.set
 │           ├── README.md
