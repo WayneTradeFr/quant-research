@@ -2,7 +2,7 @@
 
 EA MQL5 de suivi de tendance construit autour du Chandelier Exit de Chuck LeBeau. L'entrée est un breakout sur les plus hauts / plus bas des clôtures, le stop initial et le stop suiveur sont le Chandelier (plus haut des clôtures - k × ATR), recalculé à chaque clôture. Le projet documente l'optimisation IS, le test OOS, l'effet du filtre Efficiency Ratio (ER) et les limites du résultat.
 
-> **EN summary** — Close-based breakout with a Chandelier (ATR) trailing stop on BTCUSD H1, tested 2018-2026 (3,656 positions, 100k USD start, IC Markets demo, synthetic ticks). Parameters optimised on IS 2018-2022 (4 closes, 2.25 ATR, ER ≥ 0.25), then frozen for OOS 2023-Nov 2026. Profit factor 1.18, expectancy +0.10R per position, max balance drawdown 21.9%, monthly Sharpe 1.46 vs about 0.57 for BTC buy-and-hold (monthly, from M1 data), correlation with BTC about 0. The MT5 buy-and-hold run on the same data returns +335k USD (about 18%/yr) with a 56% equity drawdown. **Out-of-sample the expectancy halves (+0.136R to +0.071R, t about 2.0), but the monthly Sharpe holds (1.49) and the alpha vs BTC stays significant (t about 2.8).** The profit is extremely concentrated: **the 20 best positions make 99% of the net profit; without them the result is +9.9k USD.** Position size is capped at 10 lots on 32% of the positions. Backtest only, no live track record.
+> **EN summary** — Close-based breakout with a Chandelier (ATR) trailing stop on BTCUSD H1, tested 2018-2026 (3,656 positions, 100k USD start, IC Markets demo, synthetic ticks). Parameters optimised on IS 2018-2022 (4 closes, 2.25 ATR, ER ≥ 0.25), then frozen for OOS 2023-Nov 2026. Profit factor 1.18, expectancy +0.10R per position, max balance drawdown 21.9%, monthly Sharpe 1.46 vs about 0.57 for BTC buy-and-hold (monthly, from M1 data), correlation with BTC about 0. The MT5 buy-and-hold run on the same data returns +335k USD (about 18%/yr) with a 56% equity drawdown, but that report charges no swap: with the broker's long swap (-20%/yr of the price) the same position would end at about -42k USD. **Out-of-sample the expectancy halves (+0.136R to +0.071R, t about 2.0), but the monthly Sharpe holds (1.49) and the alpha vs BTC stays significant (t about 2.8).** The profit is extremely concentrated: **the 20 best positions make 99% of the net profit; without them the result is +9.9k USD.** Position size is capped at 10 lots on 32% of the positions. Backtest only, no live track record.
 
 > Projet de recherche. Résultats de backtest uniquement, aucune performance réelle. Ceci n'est pas un conseil en investissement.
 
@@ -117,13 +117,14 @@ L'espérance par position est à peu près divisée par deux en OOS (+0,136R à 
 | | Stratégie avec ER | Stratégie sans ER | BTC achat-conservation (rapport MT5) |
 |---|---|---|---|
 | Profit net | +895 745 USD | +871 006 USD | +335 460 USD (+335 %) |
-| Solde final | 995 745 USD | 971 006 USD | 435 460 USD |
-| Rendement annualisé | 29,4 % | 29,0 % | 18,0 % |
+| Solde final | 995 745 USD | 971 006 USD | 435 460 USD (57 620 USD après swap théorique) |
+| Rendement annualisé | 29,4 % | 29,0 % | 18,0 % (−6,0 % après swap théorique) |
 | Drawdown max de l'equity (relatif) | 23,3 % | 27,0 % | 80,3 % (56,3 % en montant, 516 706 USD) |
-| Swap | −101 951 USD | −126 216 USD | 0 USD (voir la note) |
+| Swap | −101 951 USD | −126 216 USD | 0 USD dans le rapport ; −377 840 USD en théorique |
+| Profit net après swap | +895 745 USD | +871 006 USD | −42 380 USD (théorique) |
 
 - Les deux ne sont pas comparables en taille : la stratégie risque 1 % de l'equity à chaque trade et compose ; l'achat-conservation garde une position fixe. Le point utile est le drawdown : BTC perd jusqu'à 80 % de l'equity, la stratégie 23 %.
-- **Le rapport d'achat-conservation n'affiche aucun swap**, alors que les longues de la stratégie en paient. En réel, tenir 7,25 BTC pendant 8,9 ans coûterait du swap : le benchmark est donc avantageux pour BTC dans ce test.
+- **Le rapport d'achat-conservation ne facture aucun swap**, alors que le même testeur en facture aux longues de la stratégie (cause non identifiée). Avec le swap du symbole (−20 % par an du prix courant pour les longues, 5 nuits par semaine, voir « Coûts »), tenir 7,25 BTC pendant 8,9 ans coûterait environ 377 840 USD : le profit de +335 460 USD deviendrait **−42 380 USD** (solde final 57 620 USD, environ −6,0 % par an). Le B&H du rapport est donc très avantageux pour BTC ; c'est un calcul théorique, non un run MT5.
 
 **Statistiques mensuelles.** Elles sont calculées sur les clôtures M1 de BTCUSD (même courtier), au dernier prix de chaque mois, avec la base d'achat du rapport (13 500 USD) et sans swap. Le rendement annualisé (18,2 %) est cohérent avec celui du rapport MT5 (18,0 %). Le drawdown du prix mesuré sur les clôtures M1 atteint 81,6 %, proche des 80,3 % du rapport.
 
@@ -153,7 +154,7 @@ Par période :
 
 ## Coûts
 
-- **Swap** : −101 951 USD avec ER, −126 216 USD sans ER, soit 10 % et 13 % du profit avant swap. Il est supporté uniquement par les positions longues ; il est nul sur les courtes dans ce test. En OOS : −76 216 USD (avec ER), soit 75 % du swap total, parce que le solde et les positions grossissent.
+- **Swap** : −101 951 USD avec ER, −126 216 USD sans ER, soit 10 % et 13 % du profit avant swap. Il est supporté uniquement par les positions longues ; il est nul sur les courtes dans ce test. En OOS : −76 216 USD (avec ER), soit 75 % du swap total, parce que le solde et les positions grossissent. Cause : la spécification du symbole fixe un swap de −20 % par an du prix courant pour les longues et 0 pour les courtes. Le testeur le facture sur 5 nuits par semaine (lundi à vendredi) alors que BTC cote 7 jours sur 7 : sur les 1 826 longues, 7 nuits donneraient 154 471 USD, le rapport en facture 101 951 USD, et l'écart correspond exactement aux nuits de samedi et dimanche.
 - **Commission : 0 USD** dans le test. À vérifier selon le type de compte avant toute conclusion.
 - Spread : celui du testeur (non mesuré séparément).
 
@@ -181,7 +182,7 @@ Par période :
 
 ## Limites
 
-1. **Backtest uniquement**, sur ticks synthétiques ; stops remplis sans glissement ; commission à 0 ; swap significatif sur les longues.
+1. **Backtest uniquement**, sur ticks synthétiques ; stops remplis sans glissement ; commission à 0 ; swap significatif sur les longues, avec le taux actuel (−20 %/an) appliqué à toute la période 2018-2026 (les taux historiques peuvent différer).
 2. **Nombre de configurations testées non consigné** : la grille d'optimisation (nombre de clôtures, multiplicateur ATR, seuil ER), le critère d'optimisation et les réglages du break-even ne sont pas publiés. Le risque de sur-ajustement est plus élevé que ce que les statistiques seules suggèrent.
 3. **OOS à relire avec prudence** : les deux runs (avec et sans ER) ont été comparés sur toute la période, donc le choix de garder le filtre n'est pas indépendant de la fenêtre OOS.
 4. **Concentration extrême** : les 20 meilleures positions font 99 % du profit net, 2026 fait 39 % du profit, une seule position fait 14 %. Sans les 20 meilleures, le résultat est proche de zéro.
