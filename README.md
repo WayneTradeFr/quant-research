@@ -53,12 +53,16 @@ quant-research/
 │       │   ├── annual_returns.svg
 │       │   └── equity.svg
 │       ├── adx-dmi/
-│       │   ├── ADX_DMI_EA.mq5
+│       │   ├── src/ADX_DMI_EA.mq5
+│       │   ├── ADX_DMI_XAUUSD_H1_risk0_5.set
+│       │   ├── ADX_DMI_XAUUSD_H1_risk1.set
+│       │   ├── ADX_DMI_XAUUSD_H1_risk1_5.set
 │       │   ├── README.md
-│       │   ├── validation.md
-│       │   ├── equity_curve.png
-│       │   ├── yearly_returns.png
-│       │   └── yearly_returns.csv
+│       │   └── docs/
+│       │       ├── validation.md
+│       │       ├── equity_curve.png
+│       │       ├── yearly_returns.png
+│       │       └── yearly_returns.csv
 │       └── chandelier-exit/
 │           ├── src/Chandelier_Exit_EA_v2.mq5
 │           ├── src/Chandelier_Exit_EA_v3.mq5
@@ -70,17 +74,16 @@ quant-research/
 │               ├── equity.svg
 │               ├── annual_returns.svg
 │               └── yearly_returns.csv
-├── research/
-│   ├── amrm-postmortem/
-│   │   ├── AMRM_Quant_Manhattan_V2_1.mq5
-│   │   ├── README.md
-│   │   ├── annual_returns_compare.svg
-│   │   ├── set_B_partial_target1R.set
-│   │   └── set_C_symmetric_SL1_TP1.set
-│   └── buy-and-hold-benchmark/
-│       ├── README.md
-│       └── equity_comparison.svg
-└── LICENSE
+└── research/
+    ├── amrm-postmortem/
+    │   ├── AMRM_Quant_Manhattan_V2_1.mq5
+    │   ├── README.md
+    │   ├── annual_returns_compare.svg
+    │   ├── set_B_partial_target1R.set
+    │   └── set_C_symmetric_SL1_TP1.set
+    └── buy-and-hold-benchmark/
+        ├── README.md
+        └── equity_comparison.svg
 ```
 
 ## Comment lire les résultats
