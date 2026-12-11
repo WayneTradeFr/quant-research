@@ -23,7 +23,7 @@ Inputs exacts : [`Donchian_TF_M30_tested.set`](Donchian_TF_M30_tested.set). Code
 
 ## Protocole de test
 
-- Optimisation en **IS 2018-2023**, validation en **OOS 2023 - fin sept. 2026**, puis test sur **2016 - oct. 2026**.
+- Optimisation en **IS 2018-2022**, validation en **OOS 2023 - fin sept. 2026**, puis test sur **2016 - oct. 2026**.
 - Données : IC Markets (EU) Demo, XAUUSD, qualité d'historique 87 %. Les exécutions du rapport n'apparaissent qu'aux secondes 0, 20, 40 et 59 : les ticks sont synthétiques (générés depuis des barres M1), pas des ticks réels. Dépôt initial 100 000 USD, levier 1:100.
 
 ## Résultats (2016-01-19 → 2026-10-23)
