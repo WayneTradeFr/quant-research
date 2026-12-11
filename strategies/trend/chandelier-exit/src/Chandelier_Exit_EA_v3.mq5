@@ -3,7 +3,7 @@
 //|  Breakout sur clôtures + stop Chandelier (LeBeau), close-only.   |
 //|  v2 : filtres ER/ADX, break-even, sorties d'invalidation.        |
 //|  v3 : filtre de tendance EMA (long > EMA, short < EMA).          |
-//|  XAUUSD / MGC, H1. Décisions à l'ouverture de la barre suivante. |
+//|  BTCUSD, H1. Décisions à l'ouverture de la barre suivante. |
 //+------------------------------------------------------------------+
 #property copyright "Chandelier Exit EA v3"
 #property version   "3.00"
