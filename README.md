@@ -32,6 +32,7 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 | Trend following | [Chandelier Exit : breakout de clôtures, filtres ER et EMA (BTCUSD H1)](strategies/trend/chandelier-exit/README.md) | BTCUSD, H1 | Publié |
 | Analyse | [AMRM : post-mortem d'un faux avantage](research/amrm-postmortem/README.md) | XAUUSD, H1 | Publié |
 | Benchmark | [Comparaison avec l'achat-conservation de l'or](research/buy-and-hold-benchmark/README.md) | XAUUSD / or | Publié |
+| Analyse | [USTEC : trois familles testées, trois familles rejetées](research/ustec-rejected-families/README.md) | USTEC, H1/M15 | Rejeté (IS) |
 
 ## Structure du dépôt
 
@@ -81,9 +82,11 @@ quant-research/
     │   ├── annual_returns_compare.svg
     │   ├── set_B_partial_target1R.set
     │   └── set_C_symmetric_SL1_TP1.set
-    └── buy-and-hold-benchmark/
-        ├── README.md
-        └── equity_comparison.svg
+    ├── buy-and-hold-benchmark/
+    │   ├── README.md
+    │   └── equity_comparison.svg
+    └── ustec-rejected-families/
+        └── README.md
 ```
 
 ## Comment lire les résultats
