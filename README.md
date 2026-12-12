@@ -32,6 +32,9 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 | Trend following | [Chandelier Exit : breakout de clôtures, filtres ER et EMA (BTCUSD H1)](strategies/trend/chandelier-exit/README.md) | BTCUSD, H1 | Publié |
 | Analyse | [AMRM : post-mortem d'un faux avantage](research/amrm-postmortem/README.md) | XAUUSD, H1 | Publié |
 | Benchmark | [Comparaison avec l'achat-conservation de l'or](research/buy-and-hold-benchmark/README.md) | XAUUSD / or | Publié |
+| Mean reversion | [USTEC MR dip-buy (USTEC H1/M15)](strategies/mean-reversion/ustec-dip-buy/README.md) | USTEC, H1/M15 | Rejeté (IS) |
+| Breakout | [USTEC Session Range Breakout (USTEC M15)](strategies/breakout/ustec-session-range/README.md) | USTEC, M15 | Rejeté (IS, ablation) |
+| Momentum | [USTEC Last-30-Minutes Momentum (USTEC M15)](strategies/momentum/ustec-last30/README.md) | USTEC, M15 | Rejeté (IS) |
 
 ## Structure du dépôt
 
@@ -39,7 +42,7 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 quant-research/
 ├── README.md
 ├── strategies/
-│   └── trend/
+│   ├── trend/
 │       ├── donchian/
 │       │   ├── Donchian_TrendFollow_EA.mq5
 │       │   ├── Donchian_TF_M30_tested.set
@@ -74,6 +77,18 @@ quant-research/
 │               ├── equity.svg
 │               ├── annual_returns.svg
 │               └── yearly_returns.csv
+│   ├── mean-reversion/
+│   │   └── ustec-dip-buy/
+│   │       ├── README.md
+│   │       └── annual_pnl.svg
+│   ├── breakout/
+│   │   └── ustec-session-range/
+│   │       ├── README.md
+│   │       └── annual_pnl.svg
+│   └── momentum/
+│       └── ustec-last30/
+│           ├── README.md
+│           └── annual_pnl.svg
 └── research/
     ├── amrm-postmortem/
     │   ├── AMRM_Quant_Manhattan_V2_1.mq5
