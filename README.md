@@ -35,6 +35,7 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 | Mean reversion | [USTEC MR dip-buy (USTEC H1/M15)](strategies/mean-reversion/ustec-dip-buy/README.md) | USTEC, H1/M15 | Rejeté (IS) |
 | Breakout | [USTEC Session Range Breakout (USTEC M15)](strategies/breakout/ustec-session-range/README.md) | USTEC, M15 | Rejeté (IS, ablation) |
 | Momentum | [USTEC Last-30-Minutes Momentum (USTEC M15)](strategies/momentum/ustec-last30/README.md) | USTEC, M15 | Rejeté (IS) |
+| Trend following | [USTEC VWAP Pullback (USTEC M15)](strategies/trend/ustec-vwap-pullback/README.md) | USTEC, M15 | Rejeté (OOS) |
 
 ## Structure du dépôt
 
@@ -66,7 +67,7 @@ quant-research/
 │       │       ├── equity_curve.png
 │       │       ├── yearly_returns.png
 │       │       └── yearly_returns.csv
-│       └── chandelier-exit/
+│       ├── chandelier-exit/
 │           ├── src/Chandelier_Exit_EA_v2.mq5
 │           ├── src/Chandelier_Exit_EA_v3.mq5
 │           ├── Chandelier_Exit_v3_BTCUSD_H1_ER_EMA300.set
@@ -77,6 +78,9 @@ quant-research/
 │               ├── equity.svg
 │               ├── annual_returns.svg
 │               └── yearly_returns.csv
+│       └── ustec-vwap-pullback/
+│           ├── README.md
+│           └── annual_pnl.svg
 │   ├── mean-reversion/
 │   │   └── ustec-dip-buy/
 │   │       ├── README.md
