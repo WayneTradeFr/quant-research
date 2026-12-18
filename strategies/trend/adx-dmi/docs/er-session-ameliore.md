@@ -31,3 +31,15 @@ Résultats recalculés par position, R sur risque initial, swap inclus, commissi
 ## Limites
 
 Configurations d'optimisation non journalisées, OOS 2024-2026 possiblement regardé, concentration forte (sans les 10 meilleures positions, l'IS du combiné tombe à +17,7R), pas de comparaison à l'ancienne session 9h-18h, BE 0,7R et Chandelier 5/1,75 communs aux quatre runs donc non évalués ici.
+
+## Graphiques / Charts
+
+![Cumulative R by variant](equity_r_er_session.svg)
+
+![Yearly sum of R, ER + session](yearly_r_er_session.svg)
+
+![Expectancy by variant, IS vs OOS](expectancy_er_session.svg)
+
+## English summary
+
+Improved ADX/DMI variant tested in December 2026: Kaufman Efficiency Ratio filter (period 14, threshold 0.20) and server session 0:00-18:00, generalized break-even at 0.7R, exhaustion Chandelier 5 closes / 1.75 ATR, 1% risk. Status: **demo candidate, not validated**. ER and session were optimized separately (144 and 126 configurations) on 2018-2022, with the plateau chosen while also looking at the forward period for homogeneity, so the out-of-sample period took part in selection. In the 2x2 factorial test, ER improves expectancy in-sample and out-of-sample in both configurations (+0.010R / +0.023R without session), while the session alone is rejected (-17.4R out-of-sample without ER). The combined version shows the best out-of-sample profile (PF 1.285, +0.110R per trade) but with an unstable interaction (-9.3R in-sample, +19.6R out-of-sample) and a 25.65% equity drawdown. Clean forward demo trades will decide.
