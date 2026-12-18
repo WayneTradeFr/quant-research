@@ -1,0 +1,61 @@
+=== ADX / DMI ====
+InpADXPeriod=14
+InpADXEntry=20
+InpRiseBars=2
+InpDISpread=5
+InpADXExit=15
+=== Intrabarre (OFF par defaut = close-only) ====
+InpIntraDIExit=false
+InpIntraDIMargin=0
+InpIntrabarEntry=false
+=== Filtres de regime anti-range (entrees seulement, OFF par de=
+InpUseERFilter=true
+InpERPeriod=14
+InpERMin=0.20
+InpUseVRFilter=false
+InpVRWindow=80
+InpVRLag=3
+InpVRMin=0.95
+=== Stop / Exhaustion ====
+InpATRPeriod=14
+InpSLATR=1.5
+InpExhProfitATR=2.5
+InpExhBars=3
+InpPartialPct=30
+InpChandN=5
+InpChandATR=1.75
+=== Risque ====
+InpRiskPct=1
+InpMaxSpreadPts=0
+InpMarginMaxPct=50
+=== Options de reduction du risque (toutes OFF par defaut) ====
+InpUseADXScale=false
+InpADXScaleThr=20
+InpADXScaleMult=0.65
+InpUseEquityDD=true
+InpEqDDPct=5
+InpEqDDMult=0.5
+InpUseDailyLoss=true
+InpDailyLossPct=2
+InpUseStagnation=false
+InpStagBars=12
+InpStagR=1
+InpUseVolFilter=false
+InpVolSlowATR=50
+InpVolMinRatio=0.45
+InpUseUSProtect=false
+InpUSProtectHour=15
+InpUSProtectMinR=2
+InpUSBEOffsetPts=10
+InpBEOffsetR=0.2
+InpUseBEAll=true
+InpBEAllMinR=0.7
+InpUseUSFlat=false
+InpUSFlatHour=17
+=== Session (HEURE SERVEUR) ====
+InpUseSession=true
+InpStartHour=0
+InpEndHour=18
+=== Divers ====
+InpMagic=20261028
+InpDeviation=30
