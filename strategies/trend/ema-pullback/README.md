@@ -8,7 +8,7 @@ I ran EMA_PB in live demo from November 2026. On December 23, 2026, I recalculat
 
 ## December 24, 2026 deep retest
 
-The same frozen-protocol process applied to my other EAs (default vs my set, all-filter ablation, declared plateau grid, IS 2018-2022, 0.22 $/oz costs) found:
+I declare the protocol explicitly: I optimized only on **IS 2018-2022**, sweeping **256 configurations** in the declared plateau grid, with all-filter ablation and 0.22 $/oz costs. I ran **no OOS pass and no optimization on OOS**, because the IS result did not justify opening the forward window. Comparing default vs my set, I found:
 
 - My "Prime" set is identical to the code defaults; there was no distinct parameterisation of mine.
 - In-sample expectancy **+0.003R** over 176 trades/year (t 0.05), sign dependent on the cost assumption, negative in the 2021-2022 subperiod.

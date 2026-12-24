@@ -17,10 +17,14 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 ## Principes de recherche
 
 - Hypothèse d'abord : chaque stratégie part d'une logique de marché explicite.
-- IS / OOS : optimisation puis validation hors échantillon.
+- IS / OOS : j’optimise uniquement sur la période in-sample déclarée dans chaque article, puis je lance au plus un passage out-of-sample avec les paramètres figés, sans réoptimisation. Je déclare le nombre de configurations balayées ; quand un ancien balayage n’a pas été consigné, je l’écris explicitement au lieu d’inventer un total.
 - Coûts inclus : spread, swap et conditions de test documentées.
 - Limites assumées : concentration des gains, drawdown, dépendance au régime de marché.
 - Transparence : résultats présentés tels quels, avec leurs biais et leurs frictions.
+
+## Protocole et configurations déclarées
+
+Pour mes études de décembre 2026, j’ai optimisé en **IS 2018-2022**, puis je n’ai lancé l’OOS qu’une seule fois, avec les paramètres figés et **sans optimisation sur l’OOS**, uniquement lorsque le gate IS était passé. Nombre de configurations balayées : **environ 2 057** pour les 100 stratégies or (aucun OOS lancé, 0 survivant), **256** pour le retest profond ADX_DMI (aucun nouvel OOS, fenêtre déjà inspectée), **256** pour le retest profond EMA_PB (aucun OOS lancé), et **320** pour la grille plateau Chandelier BTC suivie d’un passage OOS unique 2023-2026. Les anciens balayages ADX_DMI et Chandelier dont je n’avais pas consigné la taille restent signalés comme non consignés dans leurs articles.
 
 ## Stratégies publiées
 
