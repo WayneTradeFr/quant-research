@@ -174,3 +174,11 @@ docs/equity_curve.png                 solde et drawdown, trois niveaux de risque
 docs/yearly_returns.png / .csv        rendements annuels
 ```
 
+
+## Live demo outcome (December 2026)
+
+ADX_DMI ran in live demo from November 2026. On December 23, 2026, the clean (non-intervened) live sample was recalculated position by position: **41 clean trades, expectancy -0.066R**, with December alone worse. Against the pre-written pause criteria (minimum 30 clean trades, expectancy below 0R, profit factor below 1), the EA was **removed from demo on December 23, 2026**. Code and backtests are kept; the demo slot is not.
+
+The sample is small, so this is not proof that no parameter set could ever work. It is what a forward test is for: live evidence did not support continuing to allocate demo risk, and the decision followed criteria written before the results. A same-day deep retest (default vs desk set, all-filter ablation, 256-configuration plateau grid, IS 2018-2022) found a real in-sample mechanism (+0.112R plateau) but no basis for a demo return while the live sample is negative.
+
+Related: [EMA pullback](../ema-pullback/README.md) was removed the same day for the same reason; the broader context is the [100 gold strategies rejection study](../../../research/gold-100-strategies-rejected/README.md).

@@ -29,7 +29,8 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 | Trend following | [Donchian TrendFollow (XAUUSD M30)](strategies/trend/donchian/README.md) | XAUUSD, M30 | Publié |
 | Trend following | [SuperTrend + pullback (XAUUSD M30)](strategies/trend/supertrend/README.md) | XAUUSD, M30 | Publié |
 | Trend following | [ADX/DMI close-only (XAUUSD H1)](strategies/trend/adx-dmi/README.md) | XAUUSD, H1 | Publié |
-| Trend following | [ADX/DMI amélioré : filtre ER + session 0h-18h (XAUUSD H1)](strategies/trend/adx-dmi/docs/er-session-ameliore.md) | XAUUSD, H1 | Candidate démo, non validée |
+| Trend following | [ADX/DMI amélioré : filtre ER + session 0h-18h (XAUUSD H1)](strategies/trend/adx-dmi/docs/er-session-ameliore.md) | XAUUSD, H1 | Retiré de la démo (live non concluant, 23 déc. 2026) |
+| Trend following | [EMA pullback EMA_PB (XAUUSD)](strategies/trend/ema-pullback/README.md) | XAUUSD | Retiré de la démo (live non concluant, 23 déc. 2026) |
 | Trend following | [Chandelier Exit : breakout de clôtures, filtres ER et EMA (BTCUSD H1)](strategies/trend/chandelier-exit/README.md) | BTCUSD, H1 | Publié |
 | Analyse | [AMRM : post-mortem d'un faux avantage](research/amrm-postmortem/README.md) | XAUUSD, H1 | Publié |
 | Benchmark | [Comparaison avec l'achat-conservation de l'or](research/buy-and-hold-benchmark/README.md) | XAUUSD / or | Publié |

@@ -51,17 +51,9 @@ Four plateaus look exciting in isolation:
 
 With 77 optimized strategies, a maximum t of roughly 2.5 is expected by pure chance under the null. These results do not distinguish themselves from noise, and all four fail the frequency leg of the gate by a wide margin. Selecting them after the fact would be exactly the multiple-testing trap the protocol was written to prevent.
 
-## This does not contradict our own gold EAs: they were live, and we removed them
+## Coherence with our own gold EAs
 
-A fair objection: this desk itself ran two gold expert advisors in live demo. If intraday gold rules do not pay their costs, why were they running, and what happened?
-
-They were running because their backtests, at the time, justified a forward test, and forward demo is exactly where a backtest claim goes to be checked. The check failed:
-
-- **ADX_DMI (XAUUSD H1)** and **EMA_PB (XAUUSD)** ran on demo from November 2026. On December 23, 2026, the clean (non-intervened) live samples were recalculated position by position: ADX_DMI **41 clean trades, expectancy -0.066R**; EMA_PB **29 clean trades, expectancy -0.047R, profit factor 0.89**. December alone was worse for both.
-- Against the pre-written pause criteria (minimum 30 clean trades, expectancy below 0R, PF below 1), both were **removed from demo on December 23, 2026**. The code and backtests were kept; the demo slot was not.
-- Samples are small (41 and 29 clean trades), so this is not proof that no parameter set could ever work. It is, however, exactly what a forward test is for: the live evidence did not support continuing to allocate demo risk, and the decision followed criteria written before the results, not the emotion of a bad month.
-
-So the 100-strategy rejection above is **coherent with our own live experience, not a contradiction of it**. The backtest gate and the live triage reached the same conclusion by two independent routes: public intraday gold rules, ours included, have not demonstrated an edge after costs. Publishing only the rejection of other people's strategies while hiding our own removed EAs would be dishonest; this section exists so the record is complete.
+This desk ran two gold EAs in live demo, ADX_DMI and EMA_PB. Their clean live samples were inconclusive and both were removed on December 23, 2026 under pre-written criteria. That record belongs in their own articles, not here: [ADX/DMI](../../strategies/trend/adx-dmi/README.md) and [EMA pullback](../../strategies/trend/ema-pullback/README.md). The rejection above is coherent with that live experience, reached by an independent route.
 
 ## Desk decision
 
@@ -70,16 +62,9 @@ So the 100-strategy rejection above is **coherent with our own live experience, 
 - **Only legitimate remainder**: the untested cross-asset ideas (notably #2 COMEX open confirmed by the dollar, #7 gold lagging rates), to be tested only with real DXY/rates data, a frozen spec and no grid. Expectations are low.
 - Otherwise, change terrain: H4/D1 horizon, multi-asset trend portfolio, or flow effects on indices, where the desk's two demonstrated mechanisms actually live (BTC trend-following, Nasdaq open retest).
 
-## Contrast: the same protocol retains Chandelier Exit on BTC
+## Contrast
 
-This is not an anti-strategy bias. The same frozen-protocol machinery, applied the same day to the desk's BTC trend-following EA (Chandelier Exit, BTC H1), retained it:
-
-- **Python replication, IS 2018-2022** (Binance BTCUSDT 1h, 5 bps round-trip spread): default parameters +0.023R (351 trades/year); the desk's own parameter set **+0.050R** (413/year, PF 1.17, positive 5/5 years). A declared 320-configuration grid was **320/320 positive** (median +0.064R); the chosen plateau (period 6, multiplier 2.75, ER 0.30, BE 1.0R) reached **+0.120R** IS.
-- **Single OOS pass 2023-2026**, criteria written before loading the data: plateau **+0.100R** (321/year, PF 1.34, t 2.48), desk set **+0.092R** (427/year, PF 1.32, t 2.70), four positive years each, long and short both positive. Criteria 4/4. The IS→OOS decay (-17%) is consistent with selection inflation, not fabrication.
-- **Broker-feed check (MT5, 2026 only)**: on the desk's own IC Markets feed the ranking flipped — desk set net **$71,406**, PF **1.488**, equity DD 11.97%, vs plateau $44,752, PF 1.408, DD 14.98%. Decision: keep the desk set on demo; do not replace a winning forward setting for a +0.008R OOS gap measured on a different feed.
-- **Live demo**: combined Chandelier BTC **26 trades, ≈ +0.39R expectancy**, the only demonstrated live edge on the desk — with the honest caveats: small sample, and two trades (+5.27R, +4.28R) carry much of the net. On December 24, 2026, a Chandelier BTC trade closed at **+632.06 USD** on its positive trailing stop after floating around +1,300 USD at peak: the trailing mechanism doing exactly what it is designed to do, giving back part of the move in exchange for staying in trends.
-
-Same gate, same plateau discipline, same refusal to peek: gold intraday rules are rejected 0/100, BTC trend-following is retained. The difference is the terrain — BTC volatility and retail flow versus one of the most arbitraged instruments on earth — not the leniency of the test.
+The same protocol machinery retains the desk's BTC trend-following EA. That record also belongs in its own article: [Chandelier Exit (BTCUSD H1)](../../strategies/trend/chandelier-exit/README.md). Same gate, different terrain.
 
 ## Limitations
 

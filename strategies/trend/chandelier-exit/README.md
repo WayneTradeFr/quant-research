@@ -243,3 +243,14 @@ Chandelier_Exit_BTCUSD_H1_noER.set             v2 sans filtre ER
 docs/equity.svg                                solde (échelle log) et drawdown, v3 et v2
 docs/annual_returns.svg / .csv                 rendements annuels
 ```
+
+## December 2026 update: plateau, OOS and live demo
+
+The same frozen-protocol machinery used to reject 100 intraday gold strategies ([study](../../../research/gold-100-strategies-rejected/README.md)) was applied to this EA on December 24, 2026:
+
+- **Python replication, IS 2018-2022** (Binance BTCUSDT 1h, 5 bps round-trip spread): default parameters +0.023R (351 trades/year); the desk's own parameter set **+0.050R** (413/year, PF 1.17, positive 5/5 years). A declared 320-configuration grid was **320/320 positive** (median +0.064R); the chosen plateau (period 6, multiplier 2.75, ER 0.30, BE 1.0R) reached **+0.120R** IS.
+- **Single OOS pass 2023-2026**, criteria written before loading the data: plateau **+0.100R** (321/year, PF 1.34, t 2.48), desk set **+0.092R** (427/year, PF 1.32, t 2.70), four positive years each, long and short both positive. The IS-to-OOS decay (-17%) is consistent with selection inflation, not fabrication.
+- **Broker-feed check (MT5, 2026 only)**: on the desk's own IC Markets feed the ranking flipped: desk set net **$71,406**, PF **1.488**, equity DD 11.97%, vs plateau $44,752, PF 1.408, DD 14.98%. Decision: keep the desk set on demo; do not replace a winning forward setting for a +0.008R OOS gap measured on a different feed.
+- **Live demo**: combined Chandelier BTC **26 trades, approximately +0.39R expectancy**, the only demonstrated live edge on the desk, with honest caveats: small sample, and two trades (+5.27R, +4.28R) carry much of the net. On December 24, 2026, a trade closed at **+632.06 USD** on its positive trailing stop after floating around +1,300 USD at peak: the trailing mechanism giving back part of the move in exchange for staying in trends.
+
+Same gate, same plateau discipline: intraday gold rules rejected 0/100, BTC trend-following retained. The difference is the terrain, not the leniency of the test.
