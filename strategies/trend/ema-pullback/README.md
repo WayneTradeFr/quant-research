@@ -18,15 +18,17 @@ of one EA, not two strategies.
 > Research project. Backtest and demo results only, no real-money track
 > record. This is not investment advice.
 
-![Month-end equity, IS 2018–2022](docs/equity_monthly.svg)
+![MT5 month-end balance, IS 2018–2022](docs/mt5_balance_monthly.svg)
 
-![Monthly equity return, my set](docs/monthly_returns.svg)
+![MT5 monthly balance return](docs/mt5_monthly_returns.svg)
 
-![Worst intra-month drawdown, IS 2018–2022](docs/drawdown_monthly.svg)
+![MT5 balance drawdown, IS 2018–2022](docs/mt5_drawdown_monthly.svg)
 
-Month-by-month numbers behind the charts:
-[`docs/monthly_results.csv`](docs/monthly_results.csv) (60 months, my set and
-the plateau candidate). Full ablation table:
+Month-by-month numbers behind the MT5 charts:
+[`docs/mt5_monthly_results.csv`](docs/mt5_monthly_results.csv) (60 months,
+positions, net USD, sum R, expectancy, balance, drawdown). My Python
+replication month-by-month:
+[`docs/monthly_results.csv`](docs/monthly_results.csv). Full ablation table:
 [`docs/ablation_results.csv`](docs/ablation_results.csv).
 
 ## The mechanism I was betting on
@@ -57,6 +59,58 @@ parameter identical to the code defaults. There was no distinct
 parameterisation of mine to defend — default and my set are the same arm,
 which I verified numerically.
 
+## My MT5 backtest with my set (primary evidence)
+
+Before any Python replication, here is my own MetaTrader 5 tester export:
+IC Markets EU demo, XAUUSD, chart H1 with `TF=30` (M30 signal),
+2018-01-01 to 2022-12-31, 100,000 USD deposit, 1:100 leverage, 99% history
+quality, 7,060,381 ticks. I recalculated every metric position by position
+from my exported deals (2,142 deals, partial exits grouped once), with
+R = net profit including swap divided by the initial risk money of the
+position.
+
+**Provenance and one declared difference:** this export is my EA-Manager
+shadow run (`EMA_Pullback_RM`, run `rmshadow_ema_m1_20261221_a`, manager in
+shadow mode so it did not alter orders). Its inputs match my Prime set
+except break-even trigger 0.7R / offset 0.2R in the export versus 2.0R /
+0.1R in the Prime set file, and an explicit `EntryMode=1`. I therefore
+label it "my MT5 export", not "exact Prime set", and I keep the Python
+replication of the Prime set below as the second, independent route.
+
+| Metric (MT5, IS 2018–2022) | My export |
+|---|---:|
+| Positions | 1,071 (214/year) |
+| Net profit | +21,601.64 USD |
+| Profit factor | 1.036 |
+| Win rate | 45.2% (484/1,071) |
+| Expectancy | **+0.030R** (sum +31.7R, t = 0.63) |
+| Max balance drawdown | 31.39% (53,006.76 USD) |
+| Max equity drawdown | 34.28% (60,345.20 USD) |
+| Sharpe (tester) | 0.338 |
+| Largest winner / loser | +16,779.10 / −1,688.68 USD |
+
+The largest winner alone is +13.48R; without it expectancy falls to
++0.017R, and my top 10 positions sum to 5.7× the total net profit. Swap is
+included in these numbers (commission was zero on my spread-only account).
+
+### MT5 year by year (per position, recalculated)
+
+| Year | Positions | Net (USD) | Expectancy | Sum |
+|---|---:|---:|---:|---:|
+| 2018 | 218 | +1,591 | +0.016R | +3.6R |
+| 2019 | 212 | +9,212 | +0.053R | +11.2R |
+| 2020 | 198 | +44,702 | +0.191R | +37.8R |
+| 2021 | 215 | −10,144 | −0.021R | −4.4R |
+| 2022 | 228 | −23,760 | −0.072R | −16.4R |
+
+Long: 576 positions, +0.035R. Short: 495 positions, +0.024R. Same story as
+the replication: 2020 carries the sample, 2021–2022 give it back, and
++0.030R at t = 0.63 is far below my +0.10R / t ≥ 2.5 gate. My MT5 export
+and my Python replication disagree on level (+0.030R vs +0.003R, 214 vs
+176 trades/year — broker ticks, swap, and the break-even difference above)
+and agree on the verdict.
+
+
 ## My protocol
 
 - I optimize only on the declared in-sample window, then run at most one
@@ -75,7 +129,13 @@ which I verified numerically.
   the limitations; this is a rejection-grade pre-screen, not an acceptance-
   grade validation.
 
-## In-sample results: my set
+## Python replication, in-sample: my Prime set
+
+![Python month-end equity, IS 2018–2022](docs/equity_monthly.svg)
+
+![Python monthly equity return](docs/monthly_returns.svg)
+
+![Python worst intra-month drawdown](docs/drawdown_monthly.svg)
 
 | Metric | My set (= defaults) | Plateau candidate |
 |---|---:|---:|
