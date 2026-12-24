@@ -17,10 +17,10 @@ Claude, to its credit, said upfront that 100 real strategies at +0.15R net on in
 - **Conventions**: signal on close, entry next open, SL/TP evaluated on close, hard catastrophe stop at 3×ATR, flat by 23:30 server, one position per strategy.
 - **Per strategy**: (1) run the spec exactly as written; (2) declared grid over 2-3 mechanical parameters (9-27 configurations); (3) plateau choice = centre of the best neighbourhood, never an isolated peak; (4) ON/OFF ablation of the filters in the spec, counted in the configuration total.
 - **Gate**: frequency ≥ 100 trades/year, plateau expectancy ≥ +0.10R, t ≥ 2.5, positive neighbours, no single year carrying the profit.
-- **Out-of-sample**: a single 2023-2026 pass only for plateaus passing the gate, identical criteria, no retuning after OOS.
+- **My IS/OOS declaration**: I optimized only on **IS 2018-2022**. I would have run at most one OOS pass on 2023-2026, with frozen parameters and **no optimization or retuning on OOS**, only for a plateau passing the IS gate. None passed, so I did not open OOS.
 - **Cross-asset**: public documented data where clean and alignable; otherwise the strategy is declared not cleanly testable, with the reason. No silent proxies.
 
-Total: **≈2,057 configurations** (214 + 640 + 521 + 682 across four blocks). Spec run possible for **75/100**, plateau computed for **77/100**; 25 were not testable as written (intraday cross-asset data unavailable cleanly, tick volume identically zero in HistData making RVOL impossible, broker spread history absent).
+Configurations swept: **≈2,057 in total** (214 + 640 + 521 + 682 across four blocks). Spec run possible for **75/100**, plateau computed for **77/100**; 25 were not testable as written (intraday cross-asset data unavailable cleanly, tick volume identically zero in HistData making RVOL impossible, broker spread history absent).
 
 ## Results
 

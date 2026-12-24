@@ -31,7 +31,7 @@ Réglages exacts : [`ADX_DMI_XAUUSD_H1_risk0_5.set`](ADX_DMI_XAUUSD_H1_risk0_5.s
 
 ## Protocole de test
 
-- Optimisation en **IS 2016-2022**, test en **OOS 2023 - oct. 2026** avec les paramètres figés. L'OOS n'est pas totalement aveugle (voir les limites).
+- Je déclare mon protocole historique ainsi : j’ai optimisé en **IS 2016-2022**, puis j’ai testé en **OOS 2023 - oct. 2026** avec les paramètres figés, sans optimisation sur l’OOS. L’OOS n’est pas totalement aveugle (voir les limites). Je n’avais pas consigné le nombre total de configurations de ce balayage historique.
 - Période complète : 2016-01-01 → 2026-10-29. IC Markets (EU) Demo, XAUUSD H1, dépôt 100 000 USD, levier 1:100, qualité d'historique 87 %.
 - Les exécutions du rapport n'apparaissent qu'aux secondes 0, 20 et 40 : les **ticks sont synthétiques** (générés depuis des barres M1), pas des ticks réels.
 
@@ -149,7 +149,7 @@ Détails dans [`docs/validation.md`](docs/validation.md).
 
 1. **Backtest uniquement**, sur ticks synthétiques ; commission à 0 ; swap significatif.
 2. **OOS non aveugle** : la fenêtre 2023-2025 a été inspectée pendant l'exploration. Et en OOS, l'alpha contre l'or n'est pas statistiquement significatif (t-stat d'environ 1).
-3. **Nombre de configurations testées non consigné** (grille d'optimisation, ablations, filtres horaires) : le risque de sur-ajustement est plus élevé que ce que les statistiques seules suggèrent.
+3. **Nombre historique de configurations non consigné** : pour l’optimisation IS 2016-2022 d’origine (grille, ablations, filtres horaires), je n’ai pas consigné le total balayé, donc le risque de sur-ajustement est plus élevé que ce que les statistiques seules suggèrent. Pour mon retest profond du 24 décembre 2026, en revanche, je déclare **256 configurations** de grille plateau en IS 2018-2022, sans nouvel OOS.
 4. **Longue phase plate** : le solde stagne de mi-2021 à fin 2023, avec le drawdown maximal atteint début 2023. Il faut s'attendre à des plateaux de plusieurs années.
 5. Environ une position sur trois est gagnante ; les séries de pertes atteignent 22 positions.
 6. Rendements concentrés sur certaines années (2018, 2020, 2025) ; 2022 est négative, 2019 et 2023 sont faibles.
@@ -179,6 +179,6 @@ docs/yearly_returns.png / .csv        rendements annuels
 
 I ran ADX_DMI in live demo from November 2026. On December 23, 2026, I recalculated the clean (non-intervened) live sample position by position: **41 clean trades, expectancy -0.066R**, with December alone worse. Against the pre-written pause criteria (minimum 30 clean trades, expectancy below 0R, profit factor below 1), I **removed the EA from demo on December 23, 2026**. I kept the code and backtests; I did not keep the demo slot.
 
-The sample is small, so this is not proof that no parameter set could ever work. It is what a forward test is for: the live evidence did not support continuing to allocate demo risk, and my decision followed criteria I had written before the results. A same-day deep retest (default vs my set, all-filter ablation, 256-configuration plateau grid, IS 2018-2022) found a real in-sample mechanism (+0.112R plateau) but no basis for a demo return while the live sample is negative.
+The sample is small, so this is not proof that no parameter set could ever work. It is what a forward test is for: the live evidence did not support continuing to allocate demo risk, and my decision followed criteria I had written before the results. My same-day deep retest followed the declared protocol: I optimized only on IS 2018-2022, sweeping **256 configurations** in the plateau grid plus all-filter ablations, and I ran no new OOS pass because that window had already been inspected. Comparing default vs my set, I found a real in-sample mechanism (+0.112R plateau) but no basis for a demo return while the live sample is negative.
 
 Related: [EMA pullback](../ema-pullback/README.md) was removed the same day for the same reason; the broader context is the [100 gold strategies rejection study](../../../research/gold-100-strategies-rejected/README.md).
