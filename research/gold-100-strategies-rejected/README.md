@@ -70,6 +70,17 @@ So the 100-strategy rejection above is **coherent with our own live experience, 
 - **Only legitimate remainder**: the untested cross-asset ideas (notably #2 COMEX open confirmed by the dollar, #7 gold lagging rates), to be tested only with real DXY/rates data, a frozen spec and no grid. Expectations are low.
 - Otherwise, change terrain: H4/D1 horizon, multi-asset trend portfolio, or flow effects on indices, where the desk's two demonstrated mechanisms actually live (BTC trend-following, Nasdaq open retest).
 
+## Contrast: the same protocol retains Chandelier Exit on BTC
+
+This is not an anti-strategy bias. The same frozen-protocol machinery, applied the same day to the desk's BTC trend-following EA (Chandelier Exit, BTC H1), retained it:
+
+- **Python replication, IS 2018-2022** (Binance BTCUSDT 1h, 5 bps round-trip spread): default parameters +0.023R (351 trades/year); the desk's own parameter set **+0.050R** (413/year, PF 1.17, positive 5/5 years). A declared 320-configuration grid was **320/320 positive** (median +0.064R); the chosen plateau (period 6, multiplier 2.75, ER 0.30, BE 1.0R) reached **+0.120R** IS.
+- **Single OOS pass 2023-2026**, criteria written before loading the data: plateau **+0.100R** (321/year, PF 1.34, t 2.48), desk set **+0.092R** (427/year, PF 1.32, t 2.70), four positive years each, long and short both positive. Criteria 4/4. The IS→OOS decay (-17%) is consistent with selection inflation, not fabrication.
+- **Broker-feed check (MT5, 2026 only)**: on the desk's own IC Markets feed the ranking flipped — desk set net **$71,406**, PF **1.488**, equity DD 11.97%, vs plateau $44,752, PF 1.408, DD 14.98%. Decision: keep the desk set on demo; do not replace a winning forward setting for a +0.008R OOS gap measured on a different feed.
+- **Live demo**: combined Chandelier BTC **26 trades, ≈ +0.39R expectancy**, the only demonstrated live edge on the desk — with the honest caveats: small sample, and two trades (+5.27R, +4.28R) carry much of the net. On December 24, 2026, a Chandelier BTC trade closed at **+632.06 USD** on its positive trailing stop after floating around +1,300 USD at peak: the trailing mechanism doing exactly what it is designed to do, giving back part of the move in exchange for staying in trends.
+
+Same gate, same plateau discipline, same refusal to peek: gold intraday rules are rejected 0/100, BTC trend-following is retained. The difference is the terrain — BTC volatility and retail flow versus one of the most arbitraged instruments on earth — not the leniency of the test.
+
 ## Limitations
 
 - HistData bid M1 is not a broker feed: no real tick spread, no swap, no slippage beyond the flat 0.22 $/oz cost assumption. This is a pre-screen strong enough to reject, not a validation strong enough to accept.
