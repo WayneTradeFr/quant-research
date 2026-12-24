@@ -8,7 +8,7 @@
 
 Asking a language model for "100 strategies at +0.15R" is easy; the model will produce a list. The interesting question is what happens when the list meets a frozen protocol: declared grids, plateau selection instead of peak picking, costs included, a gate written down before the first backtest, and no rescue afterwards.
 
-Claude, to its credit, said upfront that 100 real strategies at +0.15R net on intraday gold do not exist, estimated 0 to 5 could plausibly reach that level, and labelled its own list: 10 `[PLAUSIBLE]`, 35 `[INCERTAIN]`, 55 `[REMPLISSAGE]` (filler). We tested all 100 anyway, labels ignored in selection. The labels turned out to carry almost no information.
+Claude, to its credit, said upfront that 100 real strategies at +0.15R net on intraday gold do not exist, estimated 0 to 5 could plausibly reach that level, and labelled its own list: 10 `[PLAUSIBLE]`, 35 `[INCERTAIN]`, 55 `[REMPLISSAGE]` (filler). I tested all 100 anyway, labels ignored in selection. The labels turned out to carry almost no information.
 
 ## Protocol (frozen before results)
 
@@ -51,20 +51,20 @@ Four plateaus look exciting in isolation:
 
 With 77 optimized strategies, a maximum t of roughly 2.5 is expected by pure chance under the null. These results do not distinguish themselves from noise, and all four fail the frequency leg of the gate by a wide margin. Selecting them after the fact would be exactly the multiple-testing trap the protocol was written to prevent.
 
-## Coherence with our own gold EAs
+## Coherence with my own gold EAs
 
-This desk ran two gold EAs in live demo, ADX_DMI and EMA_PB. Their clean live samples were inconclusive and both were removed on December 23, 2026 under pre-written criteria. That record belongs in their own articles, not here: [ADX/DMI](../../strategies/trend/adx-dmi/README.md) and [EMA pullback](../../strategies/trend/ema-pullback/README.md). The rejection above is coherent with that live experience, reached by an independent route.
+I ran two gold EAs in live demo, ADX_DMI and EMA_PB. Their clean live samples were inconclusive and I removed both on December 23, 2026 under criteria I had written in advance. That record belongs in their own articles, not here: [ADX/DMI](../../strategies/trend/adx-dmi/README.md) and [EMA pullback](../../strategies/trend/ema-pullback/README.md). The rejection above is coherent with that live experience, reached by an independent route.
 
-## Desk decision
+## My decision
 
 - **Do not lower the gate after the fact**, and do not open 2023-2026 to "have a look" at the best plateaus. The OOS window stays untouched.
 - **Stop generating lists** of price-only M15/H1 gold rules. The same day, two further exercises confirmed the picture: a second 100-strategy list from another model (0 survivors, ≈2,786 configurations) and 70 previously untested mechanisms mined from older AI conversations (0 survivors, 1,465 configurations). Roughly 200 ideas and 4,800 configurations, zero survivors.
 - **Only legitimate remainder**: the untested cross-asset ideas (notably #2 COMEX open confirmed by the dollar, #7 gold lagging rates), to be tested only with real DXY/rates data, a frozen spec and no grid. Expectations are low.
-- Otherwise, change terrain: H4/D1 horizon, multi-asset trend portfolio, or flow effects on indices, where the desk's two demonstrated mechanisms actually live (BTC trend-following, Nasdaq open retest).
+- Otherwise, change terrain: H4/D1 horizon, multi-asset trend portfolio, or flow effects on indices, where my two demonstrated mechanisms actually live (BTC trend-following, Nasdaq open retest).
 
 ## Contrast
 
-The same protocol machinery retains the desk's BTC trend-following EA. That record also belongs in its own article: [Chandelier Exit (BTCUSD H1)](../../strategies/trend/chandelier-exit/README.md). Same gate, different terrain.
+The same protocol machinery retains my BTC trend-following EA. That record also belongs in its own article: [Chandelier Exit (BTCUSD H1)](../../strategies/trend/chandelier-exit/README.md). Same gate, different terrain.
 
 ## Limitations
 
@@ -82,4 +82,4 @@ The same protocol machinery retains the desk's BTC trend-following EA. That reco
 
 ## Lesson
 
-A frozen protocol that makes you **reject 100 strategies** demonstrates more competence than a backtest with Sharpe 3. The value of this study is not a strategy; it is the demonstrated refusal to lower the gate, peek at OOS, or promote noise because it ranked first.
+A frozen protocol that makes me **reject 100 strategies** demonstrates more competence than a backtest with Sharpe 3. The value of this study is not a strategy; it is the demonstrated refusal to lower the gate, peek at OOS, or promote noise because it ranked first.
