@@ -4,18 +4,18 @@ Trend-pullback expert advisor on gold: entries on pullbacks to a fast EMA in the
 
 ## Status: removed from live demo, December 23, 2026
 
-EMA_PB ran in live demo from November 2026. On December 23, 2026, the clean (non-intervened) live sample was recalculated position by position: **29 clean trades, expectancy -0.047R, profit factor 0.89**, with December alone worse (-0.203R over 17 trades). Against the pre-written pause criteria, the EA was **removed from demo on December 23, 2026**. Code and backtests are kept; the demo slot is not.
+I ran EMA_PB in live demo from November 2026. On December 23, 2026, I recalculated the clean (non-intervened) live sample position by position: **29 clean trades, expectancy -0.047R, profit factor 0.89**, with December alone worse (-0.203R over 17 trades). Against the pre-written pause criteria, I **removed the EA from demo on December 23, 2026**. I kept the code and backtests; I did not keep the demo slot.
 
 ## December 24, 2026 deep retest
 
-The same frozen-protocol process applied to the desk's other EAs (default vs desk set, all-filter ablation, declared plateau grid, IS 2018-2022, 0.22 $/oz costs) found:
+The same frozen-protocol process applied to my other EAs (default vs my set, all-filter ablation, declared plateau grid, IS 2018-2022, 0.22 $/oz costs) found:
 
-- The desk "Prime" set is identical to the code defaults; there was no distinct desk parameterisation.
+- My "Prime" set is identical to the code defaults; there was no distinct parameterisation of mine.
 - In-sample expectancy **+0.003R** over 176 trades/year (t 0.05), sign dependent on the cost assumption, negative in the 2021-2022 subperiod.
 - Best plateau only **+0.019R** (t 0.51), recent subperiod still negative.
 - A risk bug was found: an equity-drawdown multiplier above 1 increased risk as equity fell, deepening drawdown from 34.9% to 47.7%.
 
-Verdict: no demonstrated edge, no demo return. The December 23 removal is coherent with the backtest evidence.
+My verdict: no demonstrated edge, no demo return. My December 23 removal is coherent with the backtest evidence.
 
 ## Limitations
 

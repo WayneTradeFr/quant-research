@@ -126,7 +126,7 @@ quant-research/
 
 ## Auteur
 
-Wayne — étudiant en trading systématique, avec un intérêt particulier pour la recherche quantitative sur les marchés financiers et les méthodes de validation robustes.
+Je suis Wayne, étudiant en trading systématique, avec un intérêt particulier pour la recherche quantitative sur les marchés financiers et les méthodes de validation robustes.
 
 Outils principaux : MQL5, Python, C++ (apprentissage continu).
 
