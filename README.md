@@ -37,6 +37,7 @@ Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
 | Breakout | [USTEC Session Range Breakout (USTEC M15)](strategies/breakout/ustec-session-range/README.md) | USTEC, M15 | Rejeté (IS, ablation) |
 | Momentum | [USTEC Last-30-Minutes Momentum (USTEC M15)](strategies/momentum/ustec-last30/README.md) | USTEC, M15 | Rejeté (IS) |
 | Trend following | [USTEC VWAP Pullback (USTEC M15)](strategies/trend/ustec-vwap-pullback/README.md) | USTEC, M15 | Rejeté (OOS) |
+| Analyse | [100 stratégies or rejetées : protocole figé, 0 survivant (XAUUSD M15/H1)](research/gold-100-strategies-rejected/README.md) | XAUUSD, M15/H1 | Rejeté (IS, 0/100) |
 
 ## Structure du dépôt
 
@@ -103,9 +104,16 @@ quant-research/
     │   ├── annual_returns_compare.svg
     │   ├── set_B_partial_target1R.set
     │   └── set_C_symmetric_SL1_TP1.set
-    └── buy-and-hold-benchmark/
+    ├── buy-and-hold-benchmark/
+    │   ├── README.md
+    │   └── equity_comparison.svg
+    └── gold-100-strategies-rejected/
         ├── README.md
-        └── equity_comparison.svg
+        ├── protocol.md
+        ├── results.csv
+        ├── predicted_vs_realized.svg
+        ├── plateau_scatter.svg
+        └── scripts/
 ```
 
 ## Comment lire les résultats
