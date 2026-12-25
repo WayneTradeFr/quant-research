@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
 //|                                       Chandelier_Exit_EA_v2.mq5  |
-//|  Breakout sur clôtures + stop Chandelier (LeBeau), close-only.   |
-//|  v2 : filtres ER/ADX, break-even, sorties d'invalidation.        |
-//|  XAUUSD / MGC, H1. Décisions à l'ouverture de la barre suivante. |
+//|  Breakout on closes + Chandelier stop (LeBeau), close-only.      |
+//|  v2: ER/ADX filters, break-even, invalidation exits.             |
+//|  XAUUSD / MGC, H1. Decisions at the next bar open.               |
 //+------------------------------------------------------------------+
 #property copyright "Chandelier Exit EA v2"
 #property version   "2.00"
@@ -11,48 +11,48 @@
 #include <Trade/Trade.mqh>
 
 //--- Base
-input ENUM_TIMEFRAMES InpTimeframe      = PERIOD_H1; // Timeframe de travail
-input int             ChandelierPeriod  = 10;        // Nb de clôtures
-input double          ATR_Mult          = 2.5;       // Multiplicateur ATR
-input int             ATR_Period        = 14;        // Période ATR
-input double          RiskPercent       = 1.0;       // Risque par trade (% equity)
+input ENUM_TIMEFRAMES InpTimeframe      = PERIOD_H1; // Working timeframe
+input int             ChandelierPeriod  = 10;        // Number of closes
+input double          ATR_Mult          = 2.5;       // ATR multiplier
+input int             ATR_Period        = 14;        // ATR period
+input double          RiskPercent       = 1.0;       // Risk per trade (% of equity)
 input ulong           MagicNumber       = 20261127;  // Magic number
-input int             SlippagePoints    = 30;        // Slippage max (points)
+input int             SlippagePoints    = 30;        // Max slippage (points)
 input bool            AllowLong         = true;
 input bool            AllowShort        = true;
 
-//--- Filtres d'entrée
-input bool            UseERFilter       = true;      // Filtre Efficiency Ratio
-input int             ER_Period         = 10;        // Période ER
-input double          ER_EntryMin       = 0.30;      // ER minimum pour entrer
-input bool            UseADXFilter      = true;      // Filtre ADX
-input int             ADX_Period        = 14;        // Période ADX
-input double          ADX_EntryMin      = 20.0;      // ADX minimum pour entrer
+//--- Entry filters
+input bool            UseERFilter       = true;      // Efficiency Ratio filter
+input int             ER_Period         = 10;        // ER period
+input double          ER_EntryMin       = 0.30;      // Minimum ER to enter
+input bool            UseADXFilter      = true;      // ADX filter
+input int             ADX_Period        = 14;        // ADX period
+input double          ADX_EntryMin      = 20.0;      // Minimum ADX to enter
 
 //--- Break-even
 input bool            UseBE             = true;      // Break-even
-input double          BE_TriggerR       = 1.0;       // Déclenchement à +X R
-input double          BE_ExtraPoints    = 0.0;       // Points ajoutés au spread
+input double          BE_TriggerR       = 1.0;       // Trigger at +X R
+input double          BE_ExtraPoints    = 0.0;       // Points added to the spread
 
-//--- Sorties d'invalidation (sur clôture)
-input bool            UseBreakLevelExit = true;      // Retour sous/sur le niveau cassé
-input double          BreakBufferATR    = 0.0;       // Tolérance (x ATR) sur le niveau cassé
-input bool            UseERExit         = true;      // Sortie si ER retombe
-input double          ER_ExitMin        = 0.20;      // Seuil sortie ER (hystérésis < ER_EntryMin)
-input bool            UseDIExit         = true;      // Sortie sur croisement DI contraire
-input bool            UseADXExit        = false;     // Sortie si ADX trop bas
-input double          ADX_ExitMin       = 17.0;      // Seuil sortie ADX
+//--- Invalidation exits (on close)
+input bool            UseBreakLevelExit = true;      // Return below/above the broken level
+input double          BreakBufferATR    = 0.0;       // Tolerance (x ATR) on the broken level
+input bool            UseERExit         = true;      // Exit if ER falls back
+input double          ER_ExitMin        = 0.20;      // ER exit threshold (hysteresis < ER_EntryMin)
+input bool            UseDIExit         = true;      // Exit on opposite DI cross
+input bool            UseADXExit        = false;     // Exit if ADX too low
+input double          ADX_ExitMin       = 17.0;      // ADX exit threshold
 input bool            UseTimeStop       = false;     // Time stop
-input int             TimeStopBars      = 10;        // Nb de barres max sans atteindre le gain
-input double          TimeStopMinR      = 1.0;       // MFE minimum (R) à atteindre
-input bool            UseGiveBack       = false;     // Give-back du MFE
-input double          GB_ActivateR      = 1.5;       // Actif une fois MFE >= X R
-input double          GB_Percent        = 45.0;      // % du pic rendu => sortie
+input int             TimeStopBars      = 10;        // Max bars without reaching the gain
+input double          TimeStopMinR      = 1.0;       // Minimum MFE (R) to reach
+input bool            UseGiveBack       = false;     // MFE give-back
+input double          GB_ActivateR      = 1.5;       // Active once MFE >= X R
+input double          GB_Percent        = 45.0;      // % of peak given back => exit
 
-//--- Limite de perte journalière
-input bool            UseDailyLimit     = true;      // Activer la limite journalière
-input double          DailyLossPercent  = 2.0;       // Perte max du jour (% du solde de début de jour)
-input bool            CloseOnDailyLimit = true;      // Fermer la position ouverte si limite atteinte
+//--- Daily loss limit
+input bool            UseDailyLimit     = true;      // Enable the daily limit
+input double          DailyLossPercent  = 2.0;       // Max daily loss (% of start-of-day balance)
+input bool            CloseOnDailyLimit = true;      // Close the open position if the limit is hit
 
 //--- Globals
 bool     g_dailyHit  = false;
@@ -61,10 +61,10 @@ int      atrHandle = INVALID_HANDLE;
 int      adxHandle = INVALID_HANDLE;
 datetime lastBarTime = 0;
 
-// État du trade en cours
-double   g_R          = 0.0;   // distance de risque initiale (prix)
-double   g_level      = 0.0;   // niveau cassé à l'entrée
-double   g_mfeR       = 0.0;   // meilleur gain atteint (en R)
+// Current-trade state
+double   g_R          = 0.0;   // initial risk distance (price)
+double   g_level      = 0.0;   // broken level at entry
+double   g_mfeR       = 0.0;   // best gain reached (in R)
 
 //+------------------------------------------------------------------+
 string GV(const string k) { return StringFormat("CHX2_%I64u_%s_%s", MagicNumber, _Symbol, k); }
@@ -95,17 +95,17 @@ int OnInit()
    if(ChandelierPeriod < 2 || ATR_Period < 1 || ATR_Mult <= 0.0 || RiskPercent <= 0.0 ||
       ER_Period < 2 || ADX_Period < 2)
    {
-      Print("Paramètres invalides.");
+      Print("Invalid parameters.");
       return INIT_PARAMETERS_INCORRECT;
    }
    if(ER_ExitMin > ER_EntryMin)
-      Print("Attention : ER_ExitMin > ER_EntryMin (pas d'hystérésis).");
+      Print("Warning: ER_ExitMin > ER_EntryMin (no hysteresis).");
 
    atrHandle = iATR(_Symbol, InpTimeframe, ATR_Period);
    adxHandle = iADX(_Symbol, InpTimeframe, ADX_Period);
    if(atrHandle == INVALID_HANDLE || adxHandle == INVALID_HANDLE)
    {
-      Print("Erreur création indicateurs : ", GetLastError());
+      Print("Error creating indicators: ", GetLastError());
       return INIT_FAILED;
    }
 
@@ -132,7 +132,7 @@ bool IsNewBar()
 }
 
 //+------------------------------------------------------------------+
-//| Chandelier sur clôtures (shifts 1..N)                            |
+//| Chandelier on closes (shifts 1..N)                               |
 //+------------------------------------------------------------------+
 bool CalculateChandelier(double &chLong, double &chShort, double &atrVal)
 {
@@ -153,7 +153,7 @@ bool CalculateChandelier(double &chLong, double &chShort, double &atrVal)
 }
 
 //+------------------------------------------------------------------+
-//| Niveaux de breakout : N clôtures précédant Close[1] (shifts 2..) |
+//| Breakout levels: N closes before Close[1] (shifts 2..)           |
 //+------------------------------------------------------------------+
 bool GetBreakoutLevels(double &hhClose, double &llClose)
 {
@@ -167,7 +167,7 @@ bool GetBreakoutLevels(double &hhClose, double &llClose)
 }
 
 //+------------------------------------------------------------------+
-//| Efficiency Ratio (Kaufman) sur clôtures, shift 1 = plus récente |
+//| Efficiency Ratio (Kaufman) on closes, shift 1 = most recent      |
 //+------------------------------------------------------------------+
 bool CalculateER(double &er)
 {
@@ -184,7 +184,7 @@ bool CalculateER(double &er)
 }
 
 //+------------------------------------------------------------------+
-//| ADX, +DI, -DI sur la dernière barre clôturée                     |
+//| ADX, +DI, -DI on the last closed bar                             |
 //+------------------------------------------------------------------+
 bool CalculateADX(double &adx, double &pdi, double &mdi)
 {
@@ -236,7 +236,7 @@ double CalcLots(ENUM_ORDER_TYPE orderType, double price, double sl)
    if(step > 0.0) lots = MathFloor(lots / step + 1e-9) * step;
    if(lots < minLot)
    {
-      PrintFormat("Lot calculé %.4f < min %.4f : trade ignoré.", lots, minLot);
+      PrintFormat("Computed lot %.4f < min %.4f: trade skipped.", lots, minLot);
       return 0.0;
    }
    lots = MathMin(lots, maxLot);
@@ -245,7 +245,7 @@ double CalcLots(ENUM_ORDER_TYPE orderType, double price, double sl)
    if(OrderCalcMargin(orderType, _Symbol, lots, price, margin) &&
       margin > AccountInfoDouble(ACCOUNT_MARGIN_FREE))
    {
-      Print("Marge libre insuffisante : trade ignoré.");
+      Print("Insufficient free margin: trade skipped.");
       return 0.0;
    }
    return NormalizeDouble(lots, 2);
@@ -259,7 +259,7 @@ double MinStopDistance()
 }
 
 //+------------------------------------------------------------------+
-//| Resserre le SL vers "candidate" (jamais l'inverse)               |
+//| Tighten the SL toward "candidate" (never the reverse)            |
 //+------------------------------------------------------------------+
 void TightenStop(ulong ticket, ENUM_POSITION_TYPE type, double currentSL, double candidate)
 {
@@ -281,7 +281,7 @@ void TightenStop(ulong ticket, ENUM_POSITION_TYPE type, double currentSL, double
 }
 
 //+------------------------------------------------------------------+
-//| Raison de sortie "thèse invalide" ("" si thèse toujours valide)  |
+//| "Thesis invalidated" exit reason ("" if thesis still valid)      |
 //+------------------------------------------------------------------+
 string CheckInvalidation(ENUM_POSITION_TYPE type, double entry, datetime openTime,
                          double close1, double atrVal,
@@ -290,16 +290,16 @@ string CheckInvalidation(ENUM_POSITION_TYPE type, double entry, datetime openTim
    bool isLong = (type == POSITION_TYPE_BUY);
    double curR = (g_R > 0.0) ? (isLong ? (close1 - entry) : (entry - close1)) / g_R : 0.0;
 
-   // 1) Retour dans le range
+   // 1) Return into the range
    if(UseBreakLevelExit && g_level > 0.0)
    {
       double buf = BreakBufferATR * atrVal;
-      if(isLong  && close1 < g_level - buf) return "retour sous le niveau cassé";
-      if(!isLong && close1 > g_level + buf) return "retour au-dessus du niveau cassé";
+      if(isLong  && close1 < g_level - buf) return "back below the broken level";
+      if(!isLong && close1 > g_level + buf) return "back above the broken level";
    }
-   // 2) Régime : ER
-   if(UseERExit && erOK && er < ER_ExitMin) return "ER sous le seuil de sortie";
-   // 3) DI contraire / ADX bas
+   // 2) Regime: ER
+   if(UseERExit && erOK && er < ER_ExitMin) return "ER below the exit threshold";
+   // 3) Opposite DI / low ADX
    if(adxOK)
    {
       if(UseDIExit)
@@ -307,7 +307,7 @@ string CheckInvalidation(ENUM_POSITION_TYPE type, double entry, datetime openTim
          if(isLong  && mdi > pdi) return "-DI > +DI";
          if(!isLong && pdi > mdi) return "+DI > -DI";
       }
-      if(UseADXExit && adx < ADX_ExitMin) return "ADX sous le seuil de sortie";
+      if(UseADXExit && adx < ADX_ExitMin) return "ADX below the exit threshold";
    }
    // 4) Time stop
    if(UseTimeStop && g_R > 0.0)
@@ -318,16 +318,16 @@ string CheckInvalidation(ENUM_POSITION_TYPE type, double entry, datetime openTim
    // 5) Give-back
    if(UseGiveBack && g_R > 0.0 && g_mfeR >= GB_ActivateR)
    {
-      if(curR <= g_mfeR * (1.0 - GB_Percent / 100.0)) return "give-back du MFE";
+      if(curR <= g_mfeR * (1.0 - GB_Percent / 100.0)) return "MFE give-back";
    }
    return "";
 }
 
 //+------------------------------------------------------------------+
-//| Limite de perte journalière                                      |
-//| Solde de début de jour = solde actuel - PnL réalisé du jour      |
-//| (tous symboles, jour = jour serveur). PnL du jour = equity -     |
-//| solde de début de jour, donc le flottant est inclus.             |
+//| Daily loss limit                                                 |
+//| Start-of-day balance = current balance - realised PnL today      |
+//| (all symbols, day = server day). Daily PnL = equity -            |
+//| start-of-day balance, so floating PnL is included.               |
 //+------------------------------------------------------------------+
 double DayStartBalance()
 {
@@ -358,7 +358,7 @@ void UpdateDailyLimit()
 {
    static datetime lastCheck = 0;
    datetime now = TimeCurrent();
-   if(now - lastCheck < 5) return;   // throttle : 1 calcul / 5 s
+   if(now - lastCheck < 5) return;   // throttle: 1 calculation / 5 s
    lastCheck = now;
 
    double startBal = DayStartBalance();
@@ -367,7 +367,7 @@ void UpdateDailyLimit()
 
    bool hit = (pnlPct <= -DailyLossPercent);
    if(hit && !g_dailyHit)
-      PrintFormat("Limite journalière atteinte : %.2f%% (seuil -%.2f%%). Plus d'entrée aujourd'hui.",
+      PrintFormat("Daily limit reached: %.2f%% (threshold -%.2f%%). No more entries today.",
                   pnlPct, DailyLossPercent);
    g_dailyHit = hit;
 }
@@ -381,14 +381,14 @@ void CloseEAPositions()
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       if((ulong)PositionGetInteger(POSITION_MAGIC) != MagicNumber) continue;
       if(trade.PositionClose(tk)) ClearState();
-      else Print("Erreur fermeture (limite journalière) : ", trade.ResultRetcodeDescription());
+      else Print("Close error (daily limit): ", trade.ResultRetcodeDescription());
    }
 }
 
 //+------------------------------------------------------------------+
 void OnTick()
 {
-   // Risk limit : vérifié à chaque tick (hors logique close-only)
+   // Risk limit: checked every tick (outside close-only logic)
    if(UseDailyLimit)
    {
       UpdateDailyLimit();
@@ -410,7 +410,7 @@ void OnTick()
 
    double close1 = iClose(_Symbol, InpTimeframe, 1);
 
-   //--- 1) Gestion de la position ouverte
+   //--- 1) Open-position management
    ENUM_POSITION_TYPE pType;
    double   pSL, pEntry;
    datetime pTime;
@@ -420,14 +420,14 @@ void OnTick()
    {
       bool isLong = (pType == POSITION_TYPE_BUY);
 
-      // État perdu (redémarrage sans GlobalVariable) : reconstruction approximative
+      // State lost (restart without GlobalVariable): approximate reconstruction
       if(g_R <= 0.0)
       {
          g_R = (pSL > 0.0) ? MathAbs(pEntry - pSL) : ATR_Mult * atrVal;
          g_level = pEntry;
       }
 
-      // MFE sur la barre qui vient de clôturer
+      // MFE on the bar that just closed
       if(g_R > 0.0)
       {
          double fav = isLong ? (iHigh(_Symbol, InpTimeframe, 1) - pEntry)
@@ -436,26 +436,26 @@ void OnTick()
          SaveState();
       }
 
-      // Sortie Chandelier (clôture)
+      // Chandelier exit (close)
       bool chExit = (isLong && close1 < chLong) || (!isLong && close1 > chShort);
       string reason = chExit ? "Chandelier" : "";
 
-      // Sortie thèse invalide
+      // Thesis-invalidated exit
       if(reason == "")
          reason = CheckInvalidation(pType, pEntry, pTime, close1, atrVal,
                                     er, erOK, adx, pdi, mdi, adxOK);
 
       if(reason != "")
       {
-         PrintFormat("Sortie (%s) | MFE=%.2fR", reason, g_mfeR);
+         PrintFormat("Exit (%s) | MFE=%.2fR", reason, g_mfeR);
          if(trade.PositionClose(pTicket))
             ClearState();
          else
-            Print("Erreur fermeture : ", trade.ResultRetcodeDescription());
-         return; // pas de nouvelle entrée sur cette barre
+            Print("Close error: ", trade.ResultRetcodeDescription());
+         return; // no new entry on this bar
       }
 
-      // Trailing + break-even : le SL ne fait que se resserrer
+      // Trailing + break-even: the SL only tightens
       double candidate = isLong ? chLong : chShort;
       if(UseBE && g_R > 0.0 && g_mfeR >= BE_TriggerR)
       {
@@ -468,14 +468,14 @@ void OnTick()
       return;
    }
    else if(g_R > 0.0)
-      ClearState(); // position fermée par SL/TP broker
+      ClearState(); // position closed by broker SL/TP
 
-   //--- 2) Filtres d'entrée
-   if(UseDailyLimit && g_dailyHit) return;   // limite journalière atteinte
+   //--- 2) Entry filters
+   if(UseDailyLimit && g_dailyHit) return;   // daily limit reached
    if(UseERFilter  && (!erOK  || er  < ER_EntryMin))  return;
    if(UseADXFilter && (!adxOK || adx < ADX_EntryMin)) return;
 
-   //--- 3) Entrées (market à l'open de la barre courante)
+   //--- 3) Entries (market at the current bar open)
    if(AllowLong && close1 > hhClose)
    {
       double price = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
@@ -489,7 +489,7 @@ void OnTick()
             {
                g_R = price - sl; g_level = hhClose; g_mfeR = 0.0; SaveState();
             }
-            else Print("Erreur BUY : ", trade.ResultRetcodeDescription());
+            else Print("BUY error: ", trade.ResultRetcodeDescription());
          }
       }
       return;
@@ -508,7 +508,7 @@ void OnTick()
             {
                g_R = sl - price; g_level = llClose; g_mfeR = 0.0; SaveState();
             }
-            else Print("Erreur SELL : ", trade.ResultRetcodeDescription());
+            else Print("SELL error: ", trade.ResultRetcodeDescription());
          }
       }
    }
