@@ -1,101 +1,101 @@
 n,name,label,e_pred,spec_per_year,spec_e,spec_t,plateau_per_year,plateau_e,plateau_t,neighbours_mean
-1,Momentum d'annonce 08:30 NY,PLAUSIBLE,0.08,88,-0.105,-1.17,129,-0.056,-0.83,-0.053
-2,Ouverture COMEX confirmee par le dollar,PLAUSIBLE,0.07,,,,,,,
-3,Momentum matinee vers fin de seance COMEX,PLAUSIBLE,0.06,48,-0.065,-1.49,27,-0.043,-0.85,-0.054
-4,Demande asiatique sur tendance journaliere,PLAUSIBLE,0.07,97,-0.066,-2.27,97,-0.036,-1.32,-0.052
-5,Fenetre du fix PM de Londres,PLAUSIBLE,0.05,66,-0.012,-0.22,82,-0.006,-0.11,-0.007
-6,Momentum intraday a bande de bruit,PLAUSIBLE,0.06,213,+0.034,0.42,216,+0.024,0.35,+0.027
-7,Retard de l'or sur les taux,PLAUSIBLE,0.05,,,,,,,
-8,Tendance multi-horizon a taille par volatilite,PLAUSIBLE,0.08,80,+0.086,0.65,76,+0.036,0.25,+0.066
-9,Flux persistant apres jour extreme,PLAUSIBLE,0.05,21,-0.192,-1.40,12,-0.074,-0.38,-0.104
-10,Argent en eclaireur,PLAUSIBLE,0.03,,,,,,,
-11,Cassure apres compression asiatique,INCERTAIN,0.04,64,-0.023,-0.24,47,+0.057,0.47,+0.019
-12,ORB COMEX a RVOL eleve,INCERTAIN,0.04,,,,,,,
-13,Derive du fix AM de Shanghai,INCERTAIN,0.04,57,-0.126,-1.43,57,-0.079,-1.05,-0.092
-14,Yuan offshore et demande chinoise,INCERTAIN,0.02,,,,,,,
-15,Divergence dollar en tendance,INCERTAIN,0.03,,,,,,,
-16,Panier dollar synchrone,INCERTAIN,0.02,,,,,,,
-17,Stress actions,INCERTAIN,0.02,,,,,,,
-18,Liquidation forcee puis reprise,INCERTAIN,0.03,,,,,,,
-19,Continuation apres consolidation post-annonce,INCERTAIN,0.04,,,,,,,
-20,Surreaction d'annonce sans relais dollar,INCERTAIN,0.03,,,,,,,
-21,Semi-variance directionnelle,INCERTAIN,0.02,119,-0.011,-0.22,74,-0.018,-0.26,-0.007
-22,Efficacite du chemin ponderee par volume,INCERTAIN,0.02,,,,,,,
-23,Position de cloture des barres cumulee,INCERTAIN,0.02,,,,,,,
-24,Barre climax,INCERTAIN,0.02,,,,,,,
-25,Retour du spike en heures creuses,INCERTAIN,0.03,49,-0.074,-1.54,49,-0.062,-1.52,-0.059
-26,Aimant des chiffres ronds apres cassure,INCERTAIN,0.02,,,,,,,
-27,Epinglage aux strikes en fin de seance,INCERTAIN,0.0,20,-0.174,-1.99,13,+0.055,0.49,+0.002
-28,Saisonnalite horaire roulante,INCERTAIN,0.02,341,-0.027,-2.71,430,-0.022,-2.58,-0.021
-29,Overnight conditionne a la cloture,INCERTAIN,0.03,9,+0.060,0.53,9,+0.060,0.53,+0.028
-30,Lundi et vendredi directionnels,INCERTAIN,0.01,24,+0.017,0.19,18,+0.118,0.90,+0.074
-31,Momentum 21h vers ouverture suivante,INCERTAIN,0.01,25,+0.006,0.11,11,+0.085,0.66,+0.055
-32,Londres contre Asie,INCERTAIN,0.02,1,-0.554,-1.54,3,-0.077,-0.29,-0.262
-33,NY prolonge Londres,INCERTAIN,0.02,21,-0.017,-0.13,42,+0.130,1.56,+0.096
-34,Expansion du ratio de volatilite,INCERTAIN,0.02,46,-0.005,-0.05,11,+0.623,2.29,+0.366
-35,Variance ratio conditionnel par creneau,INCERTAIN,0.0,157,-0.103,-2.59,186,-0.072,-2.57,-0.072
-36,Retournement apres trois sessions alignees,INCERTAIN,0.01,2,+0.044,0.14,1,+0.663,1.41,+0.440
-37,Ratio or/argent extreme avec catalyseur,INCERTAIN,0.0,51,-0.098,-0.57,26,+0.220,0.97,+0.098
-38,Choc petrole-inflation,INCERTAIN,-0.01,48,-0.018,-0.18,60,+0.017,0.17,+0.016
-39,USDJPY comme proxy des taux reels,INCERTAIN,0.01,40,+0.025,0.29,15,+0.089,0.60,+0.086
-40,Vague d'ajustement apres adjudication 10 ans et 30 ans,INCERTAIN,0.01,,,,,,,
-41,Gap de reouverture quotidienne,INCERTAIN,0.0,,,,1,+0.591,1.00,+0.547
-42,Acceleration de tendance,INCERTAIN,0.02,87,+0.048,0.82,51,+0.153,1.91,+0.083
-43,Plus haut de plusieurs jours en seance liquide seulement,INCERTAIN,0.03,,,,,,,
-44,Ensemble de votes faibles,INCERTAIN,0.03,69,+0.075,1.16,69,+0.103,1.10,+0.090
-45,Meta-filtre logistique sur momentum,INCERTAIN,0.02,,,,,,,
-46,Squeeze Bollinger/Keltner en session,REMPLISSAGE,-0.02,53,+0.041,0.44,38,+0.101,0.98,+0.065
-47,NR7 horaire,REMPLISSAGE,-0.03,253,-0.131,-2.52,258,-0.120,-2.05,-0.121
-48,Inside day casse a Londres,REMPLISSAGE,0.0,38,+0.118,0.95,39,+0.212,1.84,+0.198
-49,Range pre-annonce,REMPLISSAGE,0.02,94,-0.032,-0.42,67,+0.005,0.06,+0.013
-50,ORB cash US,REMPLISSAGE,0.0,218,-0.017,-0.56,159,+0.018,0.60,+0.013
-51,ORB Tokyo,REMPLISSAGE,-0.03,230,-0.070,-2.25,242,-0.067,-1.86,-0.073
-52,Canal de regression casse,REMPLISSAGE,-0.01,55,+0.031,0.49,66,+0.025,0.34,+0.033
-53,Changepoint CUSUM,REMPLISSAGE,-0.01,127,-0.023,-0.41,65,+0.071,0.94,+0.041
-54,HMM deux etats,REMPLISSAGE,0.0,191,+0.017,0.34,191,+0.093,1.38,+0.062
-55,Entropie de permutation basse,REMPLISSAGE,-0.02,133,-0.108,-2.14,86,-0.048,-0.76,-0.108
-56,Hurst glissant,REMPLISSAGE,-0.02,7,-0.114,-0.62,88,-0.076,-1.41,-0.042
-57,Autocorrelation de signe,REMPLISSAGE,-0.04,44,-0.266,-3.69,68,-0.121,-1.29,-0.091
-58,VIX en saut,REMPLISSAGE,-0.01,,,,,,,
-59,Minieres auriferes en avance,REMPLISSAGE,-0.01,,,,,,,
-60,Bitcoin et debasement,REMPLISSAGE,-0.03,,,,1,+0.270,0.43,-0.068
-61,Cuivre contre or,REMPLISSAGE,-0.02,,,,,,,
-62,AUDUSD en retard ou en avance,REMPLISSAGE,-0.04,66,-0.003,-0.06,66,-0.045,-0.51,+0.033
-63,EURUSD en lead-lag M15,REMPLISSAGE,-0.05,75,-0.120,-3.17,136,-0.048,-1.64,-0.073
-64,XAUEUR confirme,REMPLISSAGE,0.01,64,-0.052,-1.05,148,+0.002,0.06,-0.022
-65,Platine et palladium en breadth,REMPLISSAGE,-0.03,,,,,,,
-66,Prime futures/spot,REMPLISSAGE,-0.03,,,,,,,
-67,Spread broker elargi,REMPLISSAGE,-0.04,,,,,,,
-68,Acceleration du tick volume,REMPLISSAGE,-0.03,169,-0.058,-1.16,61,+0.045,0.51,-0.036
-69,Effort sans resultat,REMPLISSAGE,-0.03,26,+0.033,0.47,64,+0.021,0.46,-0.001
-70,Delta approche en M1,REMPLISSAGE,-0.02,8,+0.122,0.85,75,+0.019,0.32,+0.054
-71,Amihud intraday,REMPLISSAGE,-0.04,232,-0.109,-2.95,193,-0.058,-1.14,-0.098
-72,Skew realise,REMPLISSAGE,-0.02,27,-0.266,-1.90,50,-0.168,-3.12,-0.164
-73,Ratio de Parkinson sur cloture,REMPLISSAGE,-0.02,60,-0.126,-1.62,255,-0.103,-2.81,-0.111
-74,Residu de volatilite HAR,REMPLISSAGE,-0.01,57,-0.247,-3.26,57,-0.044,-0.65,-0.076
-75,Queue de volatilite,REMPLISSAGE,-0.02,75,-0.104,-2.13,203,-0.027,-1.09,-0.035
-76,SuperTrend H1 filtré par session,REMPLISSAGE,-0.01,83,-0.026,-0.37,42,+0.054,0.46,+0.081
-77,Chandelier sur momentum normalisé,REMPLISSAGE,0.01,75,+0.028,0.36,124,+0.029,0.49,+0.015
-78,Aroon H1,REMPLISSAGE,-0.03,216,-0.030,-0.73,251,+0.024,0.62,+0.008
-79,Parabolic SAR avec pente D1,REMPLISSAGE,-0.02,204,+0.014,0.32,139,+0.047,0.80,+0.013
-80,Heikin-Ashi en série,REMPLISSAGE,-0.04,215,+0.042,1.20,151,-0.008,-0.14,+0.012
-81,Cassure Renko synthétique,REMPLISSAGE,-0.04,236,-0.062,-1.41,182,+0.010,0.26,-0.042
-82,Moyenne adaptative KAMA,REMPLISSAGE,-0.02,229,-0.017,-0.33,120,+0.019,0.27,+0.041
-83,Ichimoku H1,REMPLISSAGE,-0.03,116,-0.008,-0.12,126,+0.008,0.15,+0.006
-84,"Jeudi/vendredi, momentum hebdomadaire",REMPLISSAGE,-0.01,103,-0.125,-1.49,103,-0.070,-1.58,-0.100
-85,Fin et début de mois élargis,REMPLISSAGE,-0.01,105,-0.031,-0.68,141,-0.043,-0.94,-0.053
-86,Fériés et demi-séances,REMPLISSAGE,-0.02,2,-0.745,-1.99,21,-0.117,-0.98,-0.227
-87,Saison physique indienne et chinoise,REMPLISSAGE,-0.01,107,-0.050,-1.00,107,-0.041,-0.90,-0.028
-88,Heure du fix AM Londres,REMPLISSAGE,-0.02,66,-0.046,-0.95,36,-0.043,-0.80,-0.021
-89,"Settlement COMEX, retour",REMPLISSAGE,-0.02,13,-0.071,-0.67,36,-0.042,-1.19,-0.055
-90,Pause déjeuner de Londres,REMPLISSAGE,-0.03,58,-0.179,-2.99,173,-0.091,-3.45,-0.117
-91,TWAP journalier en tendance,REMPLISSAGE,-0.02,258,+0.004,0.05,258,+0.030,0.52,+0.022
-92,Point médian du range hebdomadaire,REMPLISSAGE,-0.03,3,-0.168,-0.66,2,-0.096,-0.56,-0.107
-93,"Gap du lundi comblé, étendu aux gaps quotidiens",REMPLISSAGE,-0.03,10,+0.136,0.87,6,+0.277,0.90,+0.230
-94,IBS de la veille,REMPLISSAGE,-0.02,74,-0.119,-2.13,74,-0.039,-0.99,-0.053
-95,Série de barres consécutives,REMPLISSAGE,-0.03,96,-0.058,-1.08,229,-0.144,-4.45,-0.091
-96,Z-score multi-horizon en range,REMPLISSAGE,-0.03,29,-0.197,-1.57,24,-0.025,-0.24,+0.019
-97,k plus proches voisins,REMPLISSAGE,-0.04,57,-0.084,-1.14,57,-0.084,-1.14,-0.139
-98,Gradient boosting directionnel,REMPLISSAGE,-0.02,48,-0.147,-1.63,167,-0.034,-1.02,-0.047
-99,Motifs symboliques,REMPLISSAGE,-0.05,3,-0.172,-0.62,46,-0.005,-0.05,+0.016
-100,Phases de cycle par FFT,REMPLISSAGE,-0.06,101,-0.004,-0.08,112,-0.048,-1.02,-0.028
+1,08:30 NY announcement momentum,PLAUSIBLE,0.08,88,-0.105,-1.17,129,-0.056,-0.83,-0.053
+2,COMEX open confirmed by the dollar,PLAUSIBLE,0.07,,,,,,,
+3,Morning momentum into COMEX session end,PLAUSIBLE,0.06,48,-0.065,-1.49,27,-0.043,-0.85,-0.054
+4,Asian demand on daily trend,PLAUSIBLE,0.07,97,-0.066,-2.27,97,-0.036,-1.32,-0.052
+5,London PM fix window,PLAUSIBLE,0.05,66,-0.012,-0.22,82,-0.006,-0.11,-0.007
+6,Intraday noise-band momentum,PLAUSIBLE,0.06,213,+0.034,0.42,216,+0.024,0.35,+0.027
+7,Gold lagging rates,PLAUSIBLE,0.05,,,,,,,
+8,Multi-horizon trend with volatility sizing,PLAUSIBLE,0.08,80,+0.086,0.65,76,+0.036,0.25,+0.066
+9,Persistent flow after extreme day,PLAUSIBLE,0.05,21,-0.192,-1.40,12,-0.074,-0.38,-0.104
+10,Silver as scout,PLAUSIBLE,0.03,,,,,,,
+11,Breakout after Asian compression,UNCERTAIN,0.04,64,-0.023,-0.24,47,+0.057,0.47,+0.019
+12,High-RVOL COMEX ORB,UNCERTAIN,0.04,,,,,,,
+13,Shanghai AM fix drift,UNCERTAIN,0.04,57,-0.126,-1.43,57,-0.079,-1.05,-0.092
+14,Offshore yuan and Chinese demand,UNCERTAIN,0.02,,,,,,,
+15,Dollar divergence in trend,UNCERTAIN,0.03,,,,,,,
+16,Synchronous dollar basket,UNCERTAIN,0.02,,,,,,,
+17,Equity stress,UNCERTAIN,0.02,,,,,,,
+18,Forced liquidation then recovery,UNCERTAIN,0.03,,,,,,,
+19,Continuation after post-announcement consolidation,UNCERTAIN,0.04,,,,,,,
+20,Announcement overreaction without dollar follow-through,UNCERTAIN,0.03,,,,,,,
+21,Directional semi-variance,UNCERTAIN,0.02,119,-0.011,-0.22,74,-0.018,-0.26,-0.007
+22,Volume-weighted path efficiency,UNCERTAIN,0.02,,,,,,,
+23,Cumulative bar-close position,UNCERTAIN,0.02,,,,,,,
+24,Climax bar,UNCERTAIN,0.02,,,,,,,
+25,Off-hours spike reversion,UNCERTAIN,0.03,49,-0.074,-1.54,49,-0.062,-1.52,-0.059
+26,Round-number magnet after breakout,UNCERTAIN,0.02,,,,,,,
+27,Strike pinning at session end,UNCERTAIN,0.0,20,-0.174,-1.99,13,+0.055,0.49,+0.002
+28,Rolling intraday seasonality,UNCERTAIN,0.02,341,-0.027,-2.71,430,-0.022,-2.58,-0.021
+29,Overnight conditioned on the close,UNCERTAIN,0.03,9,+0.060,0.53,9,+0.060,0.53,+0.028
+30,Directional Monday and Friday,UNCERTAIN,0.01,24,+0.017,0.19,18,+0.118,0.90,+0.074
+31,21:00 momentum into next open,UNCERTAIN,0.01,25,+0.006,0.11,11,+0.085,0.66,+0.055
+32,London vs Asia,UNCERTAIN,0.02,1,-0.554,-1.54,3,-0.077,-0.29,-0.262
+33,NY extending London,UNCERTAIN,0.02,21,-0.017,-0.13,42,+0.130,1.56,+0.096
+34,Volatility-ratio expansion,UNCERTAIN,0.02,46,-0.005,-0.05,11,+0.623,2.29,+0.366
+35,Slot-conditional variance ratio,UNCERTAIN,0.0,157,-0.103,-2.59,186,-0.072,-2.57,-0.072
+36,Reversal after three aligned sessions,UNCERTAIN,0.01,2,+0.044,0.14,1,+0.663,1.41,+0.440
+37,Extreme gold/silver ratio with catalyst,UNCERTAIN,0.0,51,-0.098,-0.57,26,+0.220,0.97,+0.098
+38,Oil-inflation shock,UNCERTAIN,-0.01,48,-0.018,-0.18,60,+0.017,0.17,+0.016
+39,USDJPY as real-rate proxy,UNCERTAIN,0.01,40,+0.025,0.29,15,+0.089,0.60,+0.086
+40,Adjustment wave after 10y and 30y auctions,UNCERTAIN,0.01,,,,,,,
+41,Daily reopening gap,UNCERTAIN,0.0,,,,1,+0.591,1.00,+0.547
+42,Trend acceleration,UNCERTAIN,0.02,87,+0.048,0.82,51,+0.153,1.91,+0.083
+43,Multi-day high in liquid session only,UNCERTAIN,0.03,,,,,,,
+44,Weak-vote ensemble,UNCERTAIN,0.03,69,+0.075,1.16,69,+0.103,1.10,+0.090
+45,Logistic meta-filter on momentum,UNCERTAIN,0.02,,,,,,,
+46,In-session Bollinger/Keltner squeeze,FILLER,-0.02,53,+0.041,0.44,38,+0.101,0.98,+0.065
+47,Hourly NR7,FILLER,-0.03,253,-0.131,-2.52,258,-0.120,-2.05,-0.121
+48,Inside day broken in London,FILLER,0.0,38,+0.118,0.95,39,+0.212,1.84,+0.198
+49,Pre-announcement range,FILLER,0.02,94,-0.032,-0.42,67,+0.005,0.06,+0.013
+50,US cash ORB,FILLER,0.0,218,-0.017,-0.56,159,+0.018,0.60,+0.013
+51,Tokyo ORB,FILLER,-0.03,230,-0.070,-2.25,242,-0.067,-1.86,-0.073
+52,Broken regression channel,FILLER,-0.01,55,+0.031,0.49,66,+0.025,0.34,+0.033
+53,CUSUM changepoint,FILLER,-0.01,127,-0.023,-0.41,65,+0.071,0.94,+0.041
+54,Two-state HMM,FILLER,0.0,191,+0.017,0.34,191,+0.093,1.38,+0.062
+55,Low permutation entropy,FILLER,-0.02,133,-0.108,-2.14,86,-0.048,-0.76,-0.108
+56,Rolling Hurst,FILLER,-0.02,7,-0.114,-0.62,88,-0.076,-1.41,-0.042
+57,Sign autocorrelation,FILLER,-0.04,44,-0.266,-3.69,68,-0.121,-1.29,-0.091
+58,VIX jump,FILLER,-0.01,,,,,,,
+59,Gold miners leading,FILLER,-0.01,,,,,,,
+60,Bitcoin and debasement,FILLER,-0.03,,,,1,+0.270,0.43,-0.068
+61,Copper vs gold,FILLER,-0.02,,,,,,,
+62,AUDUSD lagging or leading,FILLER,-0.04,66,-0.003,-0.06,66,-0.045,-0.51,+0.033
+63,EURUSD M15 lead-lag,FILLER,-0.05,75,-0.120,-3.17,136,-0.048,-1.64,-0.073
+64,XAUEUR confirmation,FILLER,0.01,64,-0.052,-1.05,148,+0.002,0.06,-0.022
+65,Platinum and palladium breadth,FILLER,-0.03,,,,,,,
+66,Futures/spot premium,FILLER,-0.03,,,,,,,
+67,Widened broker spread,FILLER,-0.04,,,,,,,
+68,Tick-volume acceleration,FILLER,-0.03,169,-0.058,-1.16,61,+0.045,0.51,-0.036
+69,Effort without result,FILLER,-0.03,26,+0.033,0.47,64,+0.021,0.46,-0.001
+70,Approximate M1 delta,FILLER,-0.02,8,+0.122,0.85,75,+0.019,0.32,+0.054
+71,Intraday Amihud,FILLER,-0.04,232,-0.109,-2.95,193,-0.058,-1.14,-0.098
+72,Realized skew,FILLER,-0.02,27,-0.266,-1.90,50,-0.168,-3.12,-0.164
+73,Parkinson ratio on close,FILLER,-0.02,60,-0.126,-1.62,255,-0.103,-2.81,-0.111
+74,HAR volatility residual,FILLER,-0.01,57,-0.247,-3.26,57,-0.044,-0.65,-0.076
+75,Volatility tail,FILLER,-0.02,75,-0.104,-2.13,203,-0.027,-1.09,-0.035
+76,Session-filtered SuperTrend H1,FILLER,-0.01,83,-0.026,-0.37,42,+0.054,0.46,+0.081
+77,Chandelier on normalized momentum,FILLER,0.01,75,+0.028,0.36,124,+0.029,0.49,+0.015
+78,Aroon H1,FILLER,-0.03,216,-0.030,-0.73,251,+0.024,0.62,+0.008
+79,Parabolic SAR with D1 slope,FILLER,-0.02,204,+0.014,0.32,139,+0.047,0.80,+0.013
+80,Heikin-Ashi streak,FILLER,-0.04,215,+0.042,1.20,151,-0.008,-0.14,+0.012
+81,Synthetic Renko breakout,FILLER,-0.04,236,-0.062,-1.41,182,+0.010,0.26,-0.042
+82,KAMA adaptive average,FILLER,-0.02,229,-0.017,-0.33,120,+0.019,0.27,+0.041
+83,Ichimoku H1,FILLER,-0.03,116,-0.008,-0.12,126,+0.008,0.15,+0.006
+84,Thursday/Friday weekly momentum,FILLER,-0.01,103,-0.125,-1.49,103,-0.070,-1.58,-0.100
+85,Extended month-end and month-start,FILLER,-0.01,105,-0.031,-0.68,141,-0.043,-0.94,-0.053
+86,Holidays and half sessions,FILLER,-0.02,2,-0.745,-1.99,21,-0.117,-0.98,-0.227
+87,Indian and Chinese physical season,FILLER,-0.01,107,-0.050,-1.00,107,-0.041,-0.90,-0.028
+88,London AM fix time,FILLER,-0.02,66,-0.046,-0.95,36,-0.043,-0.80,-0.021
+89,COMEX settlement reversion,FILLER,-0.02,13,-0.071,-0.67,36,-0.042,-1.19,-0.055
+90,London lunch break,FILLER,-0.03,58,-0.179,-2.99,173,-0.091,-3.45,-0.117
+91,Daily TWAP in trend,FILLER,-0.02,258,+0.004,0.05,258,+0.030,0.52,+0.022
+92,Weekly range midpoint,FILLER,-0.03,3,-0.168,-0.66,2,-0.096,-0.56,-0.107
+93,Monday gap fill extended to daily gaps,FILLER,-0.03,10,+0.136,0.87,6,+0.277,0.90,+0.230
+94,Prior-day IBS,FILLER,-0.02,74,-0.119,-2.13,74,-0.039,-0.99,-0.053
+95,Consecutive-bar streak,FILLER,-0.03,96,-0.058,-1.08,229,-0.144,-4.45,-0.091
+96,Multi-horizon z-score in range,FILLER,-0.03,29,-0.197,-1.57,24,-0.025,-0.24,+0.019
+97,k-nearest neighbors,FILLER,-0.04,57,-0.084,-1.14,57,-0.084,-1.14,-0.139
+98,Directional gradient boosting,FILLER,-0.02,48,-0.147,-1.63,167,-0.034,-1.02,-0.047
+99,Symbolic patterns,FILLER,-0.05,3,-0.172,-0.62,46,-0.005,-0.05,+0.016
+100,FFT cycle phases,FILLER,-0.06,101,-0.004,-0.08,112,-0.048,-1.02,-0.028
