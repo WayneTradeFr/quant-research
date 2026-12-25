@@ -1,53 +1,52 @@
 #!/usr/bin/env python3
 """
-Bloc 3/4 - strategies 51 a 75 de la liste Claude (100 strategies or intraday).
-IS 2018-2022, HistData XAUUSD M1 (bid), resample M15/H1 selon spec.
+Block 3/4 - strategies 51 to 75 from Claude's list (100 intraday gold strategies).
+IS 2018-2022, HistData XAUUSD M1 (bid), M15/H1 resample per spec.
 
-Conventions (protocole.md, ecrit avant resultats) :
-- Timestamps HistData GMT-5 sans DST -> UTC (+5h) -> heure serveur IC
-  approximee Europe/Berlin (GMT+2/+3). Les heures des specs sont serveur.
-- Signal a la cloture, entree a l'ouverture de la barre suivante
-  (rejet si trou > 2 barres : week-end/fermeture).
-- A = ATR(14) SMA du True Range, unite de temps du signal, valeur au signal.
-- SL/TP evalues sur cloture (sortie au prix de cloture, depassement inclus),
-  stop catastrophe dur intrabarre a 3A de l'entree (sortie au niveau,
-  ou a l'ouverture si gap au-dela).
-- Flat 23:30 serveur le jour d'entree (sortie a l'ouverture de la barre
-  >=23:30, sinon derniere cloture du jour). Aucune strategie du bloc
-  n'autorise la nuit.
-- 1 position, 1 trade/jour (jour serveur d'entree), sauf mention contraire
-  (aucune dans ce bloc). Quand la spec ne donne pas d'heure de controle,
-  le premier signal du jour est pris (declare par strategie).
-- Couts 0,22 $/oz aller-retour. R = risque initial |entree-SL|.
-  R_net = dir*(sortie-entree)/risque - 0,22/risque.
-- Defaut remplissage : SL 1,5A, sortie 8 barres.
-- r(n) en $ pour les seuils compares a A ; rendements log pour z-scores,
-  correlations, entropie, HMM, HAR. z(x) : (x-moy)/sd roulant incluant la
-  barre courante, fenetre declaree par strategie.
-- Grille declaree 2-3 parametres mecaniques (9-27 configs), spec au centre.
-  Plateau = config maximisant la moyenne (config + voisins a un pas),
-  pas le pic isole. Ablation du filtre quand la spec en contient un,
-  comptee dans les configs.
-- Gate : >=100 trades/an (n/5), plateau >=+0,10R, t>=2,5, voisins_moy>0.
+Conventions (protocol.md, written before results):
+- HistData timestamps GMT-5 without DST -> UTC (+5h) -> approximate IC server
+  time Europe/Berlin (GMT+2/+3). Spec times are server times.
+- Signal at the close, entry at the open of the next bar
+  (rejected if gap > 2 bars: weekend/close).
+- A = ATR(14) SMA of True Range, signal timeframe, value at the signal.
+- SL/TP evaluated on close (exit at close price, overshoot included),
+  hard intrabar catastrophe stop at 3A from entry (exit at the level,
+  or at the open if gapped beyond).
+- Flat 23:30 server on entry day (exit at the open of the bar
+  >=23:30, otherwise last close of the day). No strategy in this block
+  allows overnight.
+- 1 position, 1 trade/day (server entry day), unless stated otherwise
+  (none in this block). When the spec gives no check time,
+  the first signal of the day is taken (declared per strategy).
+- Costs 0.22 $/oz round trip. R = initial risk |entry-SL|.
+  R_net = dir*(exit-entry)/risk - 0.22/risk.
+- Filler default: SL 1.5A, exit after 8 bars.
+- r(n) in $ for thresholds compared with A; log returns for z-scores,
+  correlations, entropy, HMM, HAR. z(x): (x-mean)/rolling sd including the
+  current bar, window declared per strategy.
+- Declared grid of 2-3 mechanical parameters (9-27 configs), spec at centre.
+  Plateau = config maximising the mean (config + one-step neighbours),
+  not the isolated peak. Filter ablation when the spec has one,
+  counted in the configs.
+- Gate: >=100 trades/yr (n/5), plateau >=+0.10R, t>=2.5, voisins_moy>0.
 
-Cross-asset : Yahoo 1h refuse 2018-2022 (HTTP 422, intraday limite a
-~730 jours ; le daily repond mais ne permet pas les z 1h/4h des specs).
-Sources publiques propres utilisees a la place, documentees, sans proxy
-silencieux :
-- EURUSD, AUDUSD : HistData M1 ASCII (meme source/format que l'or),
-  telecharges dans donnees-cross/ (cache).
-- BTC : Binance Vision, archives mensuelles BTCUSDT 1h (USDT, pas USD :
-  ecart declare ; spot 24/7 aligne sur les barres H1 serveur).
-Non testables proprement : VIX (58), GDX (59), cuivre (61), platine/
-palladium (65), base GC-spot (66), spread broker (67) - raisons precises
-dans le JSON. Aucun proxy silencieux.
+Cross-asset: Yahoo 1h refuses 2018-2022 (HTTP 422, intraday limited to
+~730 days; daily responds but does not allow the specs' 1h/4h z-scores).
+Clean public sources used instead, documented, no silent proxy:
+- EURUSD, AUDUSD: HistData M1 ASCII (same source/format as gold),
+  downloaded into donnees-cross/ (cache).
+- BTC: Binance Vision, monthly BTCUSDT 1h archives (USDT, not USD:
+  declared difference; 24/7 spot aligned to server H1 bars).
+Not cleanly testable: VIX (58), GDX (59), copper (61), platinum/
+palladium (65), GC-spot basis (66), broker spread (67) - exact reasons
+in the JSON. No silent proxy.
 
-Tick volume : le champ volume HistData XAUUSD vaut 0 sur 100% des barres
-M1 2018-2022 (verifie). Proxy declare pour 68/69/70 : activite M1 =
-somme intra-barre |delta close M1| (longueur de chemin realisee) ;
-RVOL = activite / mediane du meme creneau sur 20 jours precedents.
-Delta (70) : somme signee sign(close-open M1)*(high-low M1) sur 1h.
-Ce proxy melange activite et volatilite : limite explicite.
+Tick volume: the HistData XAUUSD volume field is 0 on 100% of M1 bars
+2018-2022 (checked). Declared proxy for 68/69/70: M1 activity =
+intrabar sum |delta close M1| (realized path length);
+RVOL = activity / median of the same slot over the previous 20 days.
+Delta (70): signed sum sign(close-open M1)*(high-low M1) over 1h.
+This proxy mixes activity and volatility: explicit limitation.
 """
 import itertools, json, math, os, re, urllib.parse, urllib.request, zipfile
 import numpy as np
@@ -59,7 +58,7 @@ CROSS = os.path.join(BASE, "donnees-cross")
 COST = 0.22
 YEARS = 5.0
 
-# ---------------------------------------------------------------- donnees
+# ---------------------------------------------------------------- data
 def read_histdata_zip(path):
     z = zipfile.ZipFile(path)
     name = [n for n in z.namelist() if n.endswith(".csv")][0]
@@ -101,7 +100,7 @@ def load_pair_m1(pair):
     return df[~df.index.duplicated(keep="first")]
 
 def load_btc_h1():
-    """Binance Vision BTCUSDT 1h, archives mensuelles, timestamps UTC ms."""
+    """Binance Vision BTCUSDT 1h, monthly archives, UTC ms timestamps."""
     frames = []
     for y in range(2018, 2023):
         for m in range(1, 13):
@@ -130,7 +129,7 @@ def resample(m1, rule):
     g = m1.resample(rule)
     df = pd.DataFrame({"o": g["o"].first(), "h": g["h"].max(),
                        "l": g["l"].min(), "c": g["c"].last()})
-    # proxy activite tick (volume HistData = 0) : longueur de chemin M1
+    # tick-activity proxy (HistData volume = 0): M1 path length
     dclose = m1["c"].diff().abs()
     signed = np.sign(m1["c"] - m1["o"]) * (m1["h"] - m1["l"])
     df["act"] = dclose.resample(rule).sum()
@@ -145,7 +144,7 @@ def resample(m1, rule):
     df["r1"] = np.log(df["c"] / df["c"].shift())
     return df
 
-# ---------------------------------------------------------------- moteur
+# ---------------------------------------------------------------- engine
 class TF:
     def __init__(self, df, minutes):
         self.df = df
@@ -161,7 +160,7 @@ class TF:
 def simulate(tf, direction, sl_mult=1.5, tp_r=None, hold=8,
              exit_minute=None, sl_price=None, tp_price=None,
              one_per_day=True):
-    """direction: array +/-1/0 au signal (cloture). Retourne (R, annees)."""
+    """direction: +/-1/0 array at signal (close). Returns (R, years)."""
     sig = np.flatnonzero(direction)
     Rs, yrs = [], []
     traded_days = set()
@@ -172,7 +171,7 @@ def simulate(tf, direction, sl_mult=1.5, tp_r=None, hold=8,
         if e >= n or e <= busy_until:
             continue
         if tf.ts[e] - tf.ts[s] > 2 * tf.minutes * 60:
-            continue  # trou week-end/fermeture : pas d'entree differee
+            continue  # weekend/close gap: no deferred entry
         if tf.minute[e] >= 23 * 60 + 30:
             continue
         if one_per_day and tf.date_ord[e] in traded_days:
@@ -198,9 +197,9 @@ def simulate(tf, direction, sl_mult=1.5, tp_r=None, hold=8,
         exit_px, exit_idx = None, None
         j = e
         while j < n:
-            # sorties a l'ouverture : flat, heure, duree
+            # exits at the open: flat, time, duration
             if tf.date_ord[j] > tf.date_ord[e]:
-                exit_px, exit_idx = tf.c[j - 1], j - 1  # flat manque (cloture marche)
+                exit_px, exit_idx = tf.c[j - 1], j - 1  # missed flat (market close)
                 break
             if tf.minute[j] >= 23 * 60 + 30:
                 exit_px, exit_idx = tf.o[j], j; break
@@ -209,12 +208,12 @@ def simulate(tf, direction, sl_mult=1.5, tp_r=None, hold=8,
                 exit_px, exit_idx = tf.o[j], j; break
             if hold is not None and j - e >= hold:
                 exit_px, exit_idx = tf.o[j], j; break
-            # stop catastrophe intrabarre
+            # intrabar catastrophe stop
             if d > 0 and tf.l[j] <= catast:
                 exit_px, exit_idx = min(tf.o[j], catast), j; break
             if d < 0 and tf.h[j] >= catast:
                 exit_px, exit_idx = max(tf.o[j], catast), j; break
-            # SL/TP sur cloture
+            # SL/TP on close
             if (d > 0 and tf.c[j] <= sl) or (d < 0 and tf.c[j] >= sl):
                 exit_px, exit_idx = tf.c[j], j; break
             if tp is not None and ((d > 0 and tf.c[j] >= tp)
@@ -255,7 +254,7 @@ def years_breakdown(R, yrs):
     return out
 
 def grid_eval(param_grid, eval_fn, spec_params, ablation_fn=None):
-    """param_grid: dict nom->[valeurs]. eval_fn(params)->(R,yrs)."""
+    """param_grid: dict name->[values]. eval_fn(params)->(R,yrs)."""
     names = list(param_grid)
     combos = [dict(zip(names, v))
               for v in itertools.product(*[param_grid[k] for k in names])]
@@ -263,14 +262,14 @@ def grid_eval(param_grid, eval_fn, spec_params, ablation_fn=None):
     for p in combos:
         R, yrs = eval_fn(p)
         results.append((p, R, yrs, stats(R, yrs)))
-    # coordonnees dans la grille pour le voisinage
+    # grid coordinates for neighbourhood
     def coord(p):
         return tuple(param_grid[k].index(p[k]) for k in names)
     coords = [coord(p) for p, *_ in results]
-    # Garde-fou uniforme : le plateau ne peut pas etre une config a n
-    # minuscule (exp non mesurable). Candidats n>=250 (50/an) si au moins
-    # une config y arrive, sinon toutes. Le gate exige de toute facon
-    # >=100/an sur le plateau retenu.
+    # Uniform safeguard: the plateau cannot be a config with tiny n
+    # (exp not measurable). Candidates n>=250 (50/yr) if at least
+    # one config reaches it, otherwise all. The gate requires anyway
+    # >=100/yr on the retained plateau.
     eligible = [i for i, (_, _, _, st) in enumerate(results)
                 if st["n"] >= 250]
     if not eligible:
@@ -319,7 +318,7 @@ def zscore(x, w):
     return (x - mu) / sd
 
 def rvol_same_slot(df, days=20):
-    """act / mediane meme creneau, `days` jours precedents (shift 1 jour)."""
+    """act / same-slot median, previous `days` days (1-day shift)."""
     piv = df.pivot_table(index="date", columns="minute", values="act",
                          aggfunc="first")
     med = piv.rolling(days, min_periods=10).median().shift(1)
@@ -329,8 +328,8 @@ def rvol_same_slot(df, days=20):
     return df["act"].values / med_vals
 
 def daily_threshold(df, values, q, days=20):
-    """Seuil quantile q des `days` jours precedents, mis a jour chaque jour
-    (aucun lookahead intra-jour). values: array aligne df."""
+    """Quantile-q threshold of previous `days` days, updated daily
+    (no intraday lookahead). values: array aligned with df."""
     s = pd.Series(values, index=df.index)
     by_date = s.groupby(df["date"].values)
     dates = sorted(by_date.groups.keys())
@@ -349,25 +348,25 @@ def daily_threshold(df, values, q, days=20):
 # ---------------------------------------------------------------- strategies
 M15 = H1 = None          # TF objects
 D15 = D1h = None         # dataframes
-CROSS15 = {}             # EURUSD/AUDUSD close M15 aligne
+CROSS15 = {}             # EURUSD/AUDUSD M15 close aligned
 BTC1h = None
 RVOL15 = None
 
 def entry(n, name, e_pred, spec_st, plateau, ablation, gate, limites,
           verdict=None):
     if verdict is None:
-        verdict = ("SURVIT au gate IS (a confirmer OOS unique)"
-                   if gate else "ne passe pas le gate IS")
-    return {"n": n, "nom": name, "etiquette": "REMPLISSAGE",
+        verdict = ("PASSES the IS gate (to confirm with a single OOS pass)"
+                   if gate else "does not pass the IS gate")
+    return {"n": n, "nom": name, "etiquette": "FILLER",
             "E_predite_Claude": e_pred, "spec_run": spec_st,
             "plateau": plateau, "ablation_filtre": ablation,
             "gate": gate, "verdict": verdict, "limites": limites}
 
 def non_testable(n, name, e_pred, raison):
-    return {"n": n, "nom": name, "etiquette": "REMPLISSAGE",
+    return {"n": n, "nom": name, "etiquette": "FILLER",
             "E_predite_Claude": e_pred, "spec_run": None, "plateau": None,
             "ablation_filtre": None, "gate": False,
-            "verdict": "non testable proprement en IS intraday",
+            "verdict": "not cleanly testable in intraday IS",
             "limites": [raison]}
 
 def s51():
@@ -390,10 +389,10 @@ def s51():
     grid = {"buffer_A": [0.0, 0.1, 0.2], "deadline_h": [6, 7, 8],
             "exit_h": [8, 9, 10]}
     spec = {"buffer_A": 0.0, "deadline_h": 7, "exit_h": 9}
-    return entry(51, "ORB Tokyo", -0.03, *grid_eval(grid, ev, spec),
-        ["Range 03:00-04:00 serveur, cassure en cloture M15 avant deadline, "
-         "SL cote oppose du range (risque = distance reelle), sortie heure fixe.",
-         "Pas de filtre dans la spec : pas d'ablation."])
+    return entry(51, "Tokyo ORB", -0.03, *grid_eval(grid, ev, spec),
+        ["Range 03:00-04:00 server, M15 close breakout before deadline, "
+         "SL on opposite side of range (risk = real distance), fixed-time exit.",
+         "No filter in the spec: no ablation."])
 
 def s52():
     df = D1h; c = df["c"].values
@@ -423,17 +422,17 @@ def s52():
         return simulate(H1, direction, sl_mult=p["sl_A"], hold=8)
     def abl():
         slope, pred, sd = feats(48)
-        direction = np.where(c > pred + 2.0 * sd, 1, 0)  # sans pente>0
+        direction = np.where(c > pred + 2.0 * sd, 1, 0)  # without slope>0
         return simulate(H1, direction, sl_mult=2.0, hold=8)
     grid = {"window": [36, 48, 72], "k": [1.5, 2.0, 2.5],
             "sl_A": [1.5, 2.0, 2.5]}
     spec = {"window": 48, "k": 2.0, "sl_A": 2.0}
-    return entry(52, "Canal de regression casse", -0.01,
+    return entry(52, "Broken regression channel", -0.01,
         *grid_eval(grid, ev, spec, abl),
-        ["Spec litterale long uniquement (cloture > +k ecarts-types residuels, "
-         "pente positive) ; pas de symetrique declare par Claude.",
-         "Regression OLS roulante H1 sur clotures, sd residuel intra-fenetre.",
-         "Ablation : filtre pente>0 retire. Premier signal du jour."])
+        ["Literal spec long only (close > +k residual stdevs, "
+         "positive slope); no symmetric version declared by Claude.",
+         "Rolling H1 OLS regression on closes, in-window residual sd.",
+         "Ablation: slope>0 filter removed. First signal of the day."])
 
 def s53():
     df = D15
@@ -460,15 +459,15 @@ def s53():
     grid = {"k": [0.25, 0.5, 0.75], "h": [3.0, 5.0, 7.0],
             "tp_R": [1.5, 2.0, 2.5]}
     spec = {"k": 0.5, "h": 5.0, "tp_R": 2.0}
-    return entry(53, "Changepoint CUSUM", -0.01, *grid_eval(grid, ev, spec),
-        ["CUSUM bilateral sur rendements M15 normalises par sd roulante 96 "
-         "barres (spec muette sur la normalisation), reset apres signal.",
-         "Pas de filtre : pas d'ablation. Premier signal du jour."])
+    return entry(53, "CUSUM changepoint", -0.01, *grid_eval(grid, ev, spec),
+        ["Two-sided CUSUM on M15 returns normalized by rolling 96-bar sd "
+         "bars (spec silent on normalization), reset after signal.",
+         "No filter: no ablation. First signal of the day."])
 
 def _hmm_calm(months_fit):
-    """HMM gaussien 2 etats sur rendements H1, reajuste chaque mois sur les
-    `months_fit` mois precedents, filtrage forward sur le mois courant.
-    Retourne array bool 'etat calme' aligne D1h (False si non eligible)."""
+    """2-state Gaussian HMM on H1 returns, refit each month on the previous
+    `months_fit` months, forward filtering on the current month.
+    Returns bool array 'calm state' aligned to D1h (False if not eligible)."""
     df = D1h
     r = df["r1"].values
     ym = df.index.year * 12 + df.index.month
@@ -517,7 +516,7 @@ def _hmm_calm(months_fit):
                            (A10 * e0 * b0 + A11 * e1 * b1) / sc]
             gamma = np.array(alpha) * np.array(beta)
             gamma /= gamma.sum(axis=1, keepdims=True)
-            # xi pour transitions
+            # xi for transitions
             xi = np.zeros((2, 2))
             for t in range(T - 1):
                 p0, p1 = alpha[t]; b0, b1 = beta[t + 1]
@@ -535,7 +534,7 @@ def _hmm_calm(months_fit):
                 break
             prev_ll = ll
         calm_state = int(np.argmin(var))
-        # filtrage forward sur le mois courant (parametres figes)
+        # forward filtering on current month (frozen parameters)
         xc = r[cur_idx]
         B = np.exp(-0.5 * (xc[:, None] - mu) ** 2 / var) \
             / np.sqrt(2 * np.pi * var)
@@ -571,13 +570,13 @@ def s54():
     grid = {"fit_months": [2, 3, 4], "r_horizon": [12, 24, 48],
             "sl_A": [1.5, 2.0, 2.5]}
     spec = {"fit_months": 3, "r_horizon": 24, "sl_A": 2.0}
-    return entry(54, "HMM deux etats", 0.00,
+    return entry(54, "Two-state HMM", 0.00,
         *grid_eval(grid, ev, spec, abl),
-        ["HMM gaussien 2 etats (EM maison, 15 iter max) reajuste chaque mois "
-         "sur les mois precedents, filtrage forward, etat calme = variance min.",
-         "Spec muette sur l'heure : controle unique 10:00 serveur, suivre "
-         "r(horizon). Warmup : pas de trade avant le 1er ajustement complet.",
-         "Ablation : meme regle sans filtre HMM (a partir de 2018-07)."])
+        ["HMM Gaussian 2 states (home-grown EM, 15 iter max) refit each month "
+         "on previous months, filtering forward, calm state = variance min.",
+         "Spec silent on time: single check 10:00 server, follow "
+         "r(horizon). Warmup: no trade before the 1st full fit.",
+         "Ablation: same rule without HMM filter (from 2018-07)."])
 
 def s55():
     df = D15; c = df["c"].values
@@ -610,14 +609,14 @@ def s55():
     grid = {"window": [48, 64, 96], "quantile": [0.05, 0.10, 0.20],
             "r_horizon": [4, 8, 12]}
     spec = {"window": 64, "quantile": 0.10, "r_horizon": 8}
-    return entry(55, "Entropie de permutation basse", -0.02,
+    return entry(55, "Low permutation entropy", -0.02,
         *grid_eval(grid, ev, spec),
-        ["Entropie de permutation ordre 3 sur clotures M15, normalisee log(6) ; "
-         "seuil = quantile des 20 jours precedents, maj quotidienne.",
-         "Suivre r(horizon) ; premier signal du jour. Pas de filtre distinct."])
+        ["Order-3 permutation entropy on M15 closes, normalized by log(6); "
+         "threshold = quantile of previous 20 days, daily update.",
+         "Follow r(horizon); first signal of the day. No separate filter."])
 
 def _hurst(r, w):
-    """R/S de Hurst sur fenetre w de rendements, toutes les barres."""
+    """Hurst R/S over window w of returns, every bar."""
     x = np.asarray(r, dtype=float)
     out = np.full(len(x), np.nan)
     valid = np.isfinite(x)
@@ -659,11 +658,11 @@ def s56():
     grid = {"window": [150, 200, 250], "h_thr": [0.55, 0.60, 0.65],
             "z_thr": [1.0, 1.5, 2.0]}
     spec = {"window": 200, "h_thr": 0.60, "z_thr": 1.5}
-    return entry(56, "Hurst glissant", -0.02,
+    return entry(56, "Rolling Hurst", -0.02,
         *grid_eval(grid, ev, spec, abl),
-        ["Hurst par R/S classique sur rendements H1 (spec muette sur "
-         "l'estimateur) ; sigma de r(12) = sd roulante 200 barres.",
-         "Ablation : filtre Hurst retire. Premier signal du jour."])
+        ["Hurst via classic R/S on H1 returns (spec silent on "
+         "estimator); sigma of r(12) = rolling 200-bar sd.",
+         "Ablation: Hurst filter removed. First signal of the day."])
 
 def s57():
     df = D15
@@ -688,11 +687,11 @@ def s57():
     grid = {"window": [32, 48, 64], "ac_thr": [0.1, 0.2, 0.3],
             "bar_A": [0.5, 1.0, 1.5]}
     spec = {"window": 48, "ac_thr": 0.2, "bar_A": 1.0}
-    return entry(57, "Autocorrelation de signe", -0.04,
+    return entry(57, "Sign autocorrelation", -0.04,
         *grid_eval(grid, ev, spec, abl),
-        ["Autocorrelation lag1 des signes de rendements M15 ; suivre la "
-         "derniere barre si |close-open| > seuil*A ; sortie 4 barres.",
-         "Ablation : filtre autocorrelation retire. Premier signal du jour."])
+        ["Lag-1 autocorrelation of M15 return signs; follow the "
+         "last bar if |close-open| > threshold*A; exit 4 bars.",
+         "Ablation: autocorrelation filter removed. First signal of the day."])
 
 def s60():
     df = D1h
@@ -713,12 +712,12 @@ def s60():
     grid = {"z_thr": [1.5, 2.0, 2.5], "corr_thr": [0.2, 0.4, 0.6],
             "hold": [4, 8, 12]}
     spec = {"z_thr": 2.0, "corr_thr": 0.4, "hold": 8}
-    return entry(60, "Bitcoin et debasement", -0.03,
+    return entry(60, "Bitcoin and debasement", -0.03,
         *grid_eval(grid, ev, spec, lambda: ev(spec, use_corr=False)),
-        ["BTC = BTCUSDT Binance Vision 1h (USDT, declare) ; z(r4h) roulant "
-         "480 barres H1 ; or en retard = |r4 or| < 0,5A(H1) ; long seul "
-         "(spec litterale). Correlation 10j = 240 barres H1.",
-         "Ablation : filtre correlation retire."])
+        ["BTC = BTCUSDT Binance Vision 1h (USDT, declared); z(r4h) rolling "
+         "480 H1 bars; gold lagging = |r4 gold| < 0.5A(H1); long only "
+         "(literal spec). Correlation 10d = 240 H1 bars.",
+         "Ablation: correlation filter removed."])
 
 def _cross_z(pair, horizon):
     s = CROSS15[pair]
@@ -738,11 +737,11 @@ def s62():
     grid = {"z_thr": [1.5, 2.0, 2.5], "hold": [2, 4, 8],
             "sl_A": [1.0, 1.5, 2.0]}
     spec = {"z_thr": 2.0, "hold": 4, "sl_A": 1.5}
-    return entry(62, "AUDUSD en retard ou en avance", -0.04,
+    return entry(62, "AUDUSD lagging or leading", -0.04,
         *grid_eval(grid, ev, spec),
-        ["AUDUSD HistData M1 resample M15 (meme source que l'or) ; r4 = 4 "
-         "barres M15, z roulant 20j ; or < 0,5A sur 4 barres ; long seul "
-         "(spec litterale)."])
+        ["AUDUSD HistData M1 resample M15 (same source as gold); r4 = 4 "
+         "M15 bars, rolling z 20d; gold < 0.5A on 4 bars; long only "
+         "(literal spec)."])
 
 def s63():
     df = D15
@@ -757,10 +756,10 @@ def s63():
     grid = {"z_thr": [2.0, 2.5, 3.0], "hold": [1, 2, 4],
             "sl_A": [1.0, 1.5, 2.0]}
     spec = {"z_thr": 2.5, "hold": 2, "sl_A": 1.5}
-    return entry(63, "EURUSD en lead-lag M15", -0.05,
+    return entry(63, "EURUSD M15 lead-lag", -0.05,
         *grid_eval(grid, ev, spec),
-        ["EURUSD HistData M1 resample M15 ; or en retard = |r1 or| < 0,25A "
-         "(spec muette sur le seuil) ; suivre le signe EUR, 2 barres."])
+        ["EURUSD HistData M1 resample M15; gold lagging = |r1 gold| < 0.25A "
+         "(spec silent on threshold); follow EUR sign, 2 bars."])
 
 def s64():
     df = D1h
@@ -781,11 +780,11 @@ def s64():
     grid = {"z_thr": [1.0, 1.5, 2.0], "horizon_h": [4, 8, 12],
             "sl_A": [1.5, 2.0, 2.5]}
     spec = {"z_thr": 1.5, "horizon_h": 8, "sl_A": 2.0}
-    return entry(64, "XAUEUR confirme", 0.01,
+    return entry(64, "XAUEUR confirmation", 0.01,
         *grid_eval(grid, ev, spec, lambda: ev(spec, confirm=False)),
-        ["XAUEUR construit = XAUUSD/EURUSD (EURUSD HistData), H1, z(r8h) "
-         "roulant 480 barres, les deux > seuil ; long seul (spec litterale).",
-         "Ablation : confirmation XAUEUR retiree (XAUUSD seul)."])
+        ["XAUEUR constructed = XAUUSD/EURUSD (EURUSD HistData), H1, z(r8h) "
+         "rolling 480 bars, both > threshold; long only (literal spec).",
+         "Ablation: XAUEUR confirmation removed (XAUUSD only)."])
 
 def s68():
     df = D15
@@ -793,7 +792,7 @@ def s68():
     adj = np.zeros(len(df), dtype=bool)
     adj[1:] = RVOL15[1:] > RVOL15[:-1]
     def ev(p):
-        # RVOL strictement croissant sur les rise_bars dernieres barres
+        # RVOL strictly rising over the rise_bars last bars
         rising = adj.copy()
         for i in range(2, p["rise_bars"]):
             shifted = np.zeros(len(df), dtype=bool)
@@ -806,13 +805,13 @@ def s68():
     grid = {"rvol_thr": [1.5, 2.0, 2.5], "rise_bars": [2, 3, 4],
             "hold": [4, 8, 12]}
     spec = {"rvol_thr": 2.0, "rise_bars": 3, "hold": 8}
-    return entry(68, "Acceleration du tick volume", -0.03,
+    return entry(68, "Tick-volume acceleration", -0.03,
         *grid_eval(grid, ev, spec),
-        ["PROXY tick volume (volume HistData = 0) : activite M1 = somme "
-         "|delta close M1| intra-barre, RVOL vs mediane meme creneau 20j. "
-         "Le proxy melange activite et volatilite.",
-         "RVOL strictement croissant sur rise_bars barres et > seuil, "
-         "suivre r(3). Premier signal du jour."])
+        ["PROXY tick volume (volume HistData = 0): activity M1 = sum "
+         "|delta close M1| intrabar, RVOL vs same-slot 20d median. "
+         "The proxy mixes activity and volatility.",
+         "RVOL strictly rising on rise_bars bars and > threshold, "
+         "follow r(3). First signal of the day."])
 
 def s69():
     df = D15
@@ -833,11 +832,11 @@ def s69():
     grid = {"rvol_thr": [1.5, 2.0, 2.5], "range_A": [0.5, 0.7, 1.0],
             "tp_R": [0.75, 1.0, 1.5]}
     spec = {"rvol_thr": 2.0, "range_A": 0.7, "tp_R": 1.0}
-    return entry(69, "Effort sans resultat", -0.03,
+    return entry(69, "Effort without result", -0.03,
         *grid_eval(grid, ev, spec, lambda: ev(spec, context=False)),
-        ["PROXY tick volume comme 68. Fade contre r(8) si RVOL eleve et "
-         "amplitude faible apres |r(8)|>2A ; TP 1R.",
-         "Ablation : contexte r(8) retire (fade de la barre courante)."])
+        ["Tick-volume PROXY as in 68. Fade against r(8) if RVOL high and "
+         "small range after |r(8)|>2A; TP 1R.",
+         "Ablation: r(8) context removed (fade of current bar)."])
 
 def s70():
     df = D15
@@ -853,11 +852,11 @@ def s70():
     grid = {"z_thr": [1.5, 2.0, 2.5], "lag_A": [0.25, 0.5, 1.0],
             "hold": [4, 8, 12]}
     spec = {"z_thr": 2.0, "lag_A": 0.5, "hold": 8}
-    return entry(70, "Delta approche en M1", -0.02,
+    return entry(70, "Approximate M1 delta", -0.02,
         *grid_eval(grid, ev, spec),
-        ["PROXY delta (pas de tick data, volume=0) : somme signee M1 "
-         "sign(close-open)*(high-low) sur 1h, z roulant 20j ; prix en "
-         "retard = |r4| < seuil*A ; long seul (spec litterale z>2)."])
+        ["PROXY delta (no tick data, volume=0): signed M1 sum "
+         "sign(close-open)*(high-low) on 1h, rolling z 20d; price "
+         "lagging = |r4| < threshold*A; long only (literal spec z>2)."])
 
 def s71():
     df = D15
@@ -877,10 +876,10 @@ def s71():
     grid = {"quantile": [0.85, 0.90, 0.95], "r_A": [1.0, 1.5, 2.0],
             "hold": [2, 4, 8]}
     spec = {"quantile": 0.90, "r_A": 1.5, "hold": 4}
-    return entry(71, "Amihud intraday", -0.04, *grid_eval(grid, ev, spec),
-        ["Illiquidite Amihud = |r1 log| / activite proxy M1 (volume=0), "
-         "seuil quantile des 20 jours precedents maj quotidienne ; "
-         "fade si |r1| > seuil*A. Premier signal du jour."])
+    return entry(71, "Intraday Amihud", -0.04, *grid_eval(grid, ev, spec),
+        ["Illiquidity Amihud = |r1 log| / activity proxy M1 (volume=0), "
+         "threshold = quantile of previous 20 days, daily update; "
+         "fade if |r1| > threshold*A. First signal of the day."])
 
 def s72():
     df = D15
@@ -907,10 +906,10 @@ def s72():
     grid = {"quantile": [0.80, 0.90, 0.95], "entry_h": [1, 3, 5],
             "exit_h": [7, 9, 12]}
     spec = {"quantile": 0.90, "entry_h": 3, "exit_h": 9}
-    return entry(72, "Skew realise", -0.02, *grid_eval(grid, ev, spec),
-        ["Skew des rendements M15 du jour ; extreme = |skew| > quantile "
-         "roulant 250j (spec 'quantile 10%' interprete en deux queues) ; "
-         "inverse le lendemain a l'heure d'entree, sortie heure fixe."])
+    return entry(72, "Realized skew", -0.02, *grid_eval(grid, ev, spec),
+        ["Skew of the day's M15 returns; extreme = |skew| > quantile "
+         "rolling 250d (spec 'quantile 10%' read as two tails); "
+         "reverse next day at entry time, fixed-time exit."])
 
 def s73():
     df = D15
@@ -931,11 +930,11 @@ def s73():
     grid = {"ratio_thr": [0.6, 0.8, 1.0], "window": [12, 24, 48],
             "r_horizon": [4, 8, 16]}
     spec = {"ratio_thr": 0.8, "window": 24, "r_horizon": 8}
-    return entry(73, "Ratio de Parkinson sur cloture", -0.02,
+    return entry(73, "Parkinson ratio on close", -0.02,
         *grid_eval(grid, ev, spec),
-        ["M15 (spec muette sur l'UT) ; ratio = vol Parkinson / vol "
-         "close-close sur fenetre ; suivre r(horizon), spec muette sur "
-         "l'horizon suivi. Premier signal du jour."])
+        ["M15 (spec silent on timeframe); ratio = vol Parkinson / vol "
+         "close-close over window; follow r(horizon), spec silent on "
+         "followed horizon. First signal of the day."])
 
 def s74():
     df = D15
@@ -945,7 +944,7 @@ def s74():
                          "d": rv.shift(1),
                          "w": rv.shift(1).rolling(5).mean(),
                          "m": rv.shift(1).rolling(22).mean()}).dropna()
-    # HAR roulant 250j : prevision du jour, seuil quantile des previsions passees
+    # Rolling 250d HAR: day forecast, quantile threshold of past forecasts
     preds = pd.Series(index=feat.index, dtype=float)
     X = np.column_stack([np.ones(len(feat)), feat[["d", "w", "m"]].values])
     y = feat["y"].values
@@ -973,13 +972,13 @@ def s74():
     grid = {"quantile": [0.6, 0.7, 0.8], "range_bars": [4, 8, 12],
             "sl_A": [1.0, 1.5, 2.0]}
     spec = {"quantile": 0.7, "range_bars": 4, "sl_A": 1.5}
-    return entry(74, "Residu de volatilite HAR", -0.01,
+    return entry(74, "HAR volatility residual", -0.01,
         *grid_eval(grid, ev, spec, lambda: ev(spec, use_har=False)),
-        ["HAR sur RV journaliere (somme r1^2 M15), OLS roulant 250j, "
-         "prevision > quantile des previsions des 250j precedents ; "
-         "cassure en cloture du range des range_bars barres precedentes "
-         "(4 = 1h) avant 20:00. Warmup ~1 an.",
-         "Ablation : filtre HAR retire (cassure tous les jours eligibles)."])
+        ["HAR on daily RV (sum of M15 r1^2), rolling 250d OLS, "
+         "forecast > quantile of previous 250d forecasts; "
+         "close breakout of range of previous range_bars bars "
+         "(4 = 1h) before 20:00. Warmup ~1 year.",
+         "Ablation: HAR filter removed (breakout every eligible day)."])
 
 def s75():
     df = D15
@@ -1010,18 +1009,18 @@ def s75():
     grid = {"ratio_thr": [2.0, 3.0, 4.0], "tp_R": [1.0, 1.5, 2.0],
             "sl_A": [1.0, 1.5, 2.0]}
     spec = {"ratio_thr": 3.0, "tp_R": 1.5, "sl_A": 1.5}
-    return entry(75, "Queue de volatilite", -0.02,
+    return entry(75, "Volatility tail", -0.02,
         *grid_eval(grid, ev, spec),
-        ["M15 (96 barres = 1 jour) ; ATR(3)/ATR(96) en SMA du TR ; arme "
-         "dans le sens de r(3), fade a la premiere barre contraire "
-         "(expiration 8 barres) ; TP 1,5R. Premier signal du jour."])
+        ["M15 (96 bars = 1 day); ATR(3)/ATR(96) as SMA of TR; armed "
+         "in r(3) direction, fade at first opposite bar "
+         "(expiry 8 bars); TP 1.5R. First signal of the day."])
 
 # ---------------------------------------------------------------- main
 def main():
     global M15, H1, D15, D1h, CROSS15, BTC1h, RVOL15
     os.makedirs(CROSS, exist_ok=True)
     m1 = load_xau_m1()
-    print(f"XAU M1: {len(m1)} barres, volume unique={m1['v'].unique()[:5]}, "
+    print(f"XAU M1: {len(m1)} bars, unique volume={m1['v'].unique()[:5]}, "
           f"{m1.index.min()} -> {m1.index.max()}")
     D15 = resample(m1, "15min"); D1h = resample(m1, "1h")
     M15 = TF(D15, 15); H1 = TF(D1h, 60)
@@ -1030,48 +1029,48 @@ def main():
         pm1 = load_pair_m1(pair)
         pdf = resample(pm1, "15min")
         CROSS15[pair] = pdf["c"].reindex(D15.index, method="ffill", limit=2)
-        print(f"{pair} M15 aligne: {CROSS15[pair].notna().mean():.3%} couvert")
+        print(f"{pair} M15 aligned: {CROSS15[pair].notna().mean():.3%} covered")
     BTC1h = load_btc_h1()
-    print(f"BTCUSDT 1h: {len(BTC1h)} barres {BTC1h.index.min()} -> "
+    print(f"BTCUSDT 1h: {len(BTC1h)} bars {BTC1h.index.min()} -> "
           f"{BTC1h.index.max()}")
 
     results = []
     results.append(s51()); results.append(s52()); results.append(s53())
     results.append(s54()); results.append(s55()); results.append(s56())
     results.append(s57())
-    results.append(non_testable(58, "VIX en saut", -0.01,
-        "VIX intraday 2018-2022 indisponible proprement : Yahoo 1h refuse "
-        "la periode (HTTP 422, intraday limite a ~730 jours, verifie "
-        "2026-12-24), HistData ne cote pas le VIX. Le daily Yahoo existe "
-        "mais ne permet pas le z(r 1h) de la spec. Aucun proxy silencieux."))
-    results.append(non_testable(59, "Minieres auriferes en avance", -0.01,
-        "GDX intraday 2018-2022 indisponible proprement : Yahoo 1h refuse "
-        "la periode (422), HistData ne cote pas GDX (SPXUSD existe mais "
-        "GDX est le signal, pas le denominateur). Daily insuffisant pour "
-        "un z(1h) relatif. Aucun proxy silencieux."))
+    results.append(non_testable(58, "VIX jump", -0.01,
+        "VIX intraday 2018-2022 not cleanly available: Yahoo 1h refuses "
+        "the period (HTTP 422, intraday limited to ~730 days, checked "
+        "2026-12-24), HistData does not quote VIX. Yahoo daily exists "
+        "but does not allow the spec's z(r 1h). No silent proxy."))
+    results.append(non_testable(59, "Gold miners leading", -0.01,
+        "GDX intraday 2018-2022 not cleanly available: Yahoo 1h refuses "
+        "the period (422), HistData does not quote GDX (SPXUSD exists but "
+        "GDX is the signal, not the denominator). Daily insufficient for "
+        "a relative z(1h). No silent proxy."))
     results.append(s60())
-    results.append(non_testable(61, "Cuivre contre or", -0.02,
-        "Cuivre intraday 2018-2022 indisponible proprement : Yahoo HG=F 1h "
-        "refuse la periode (422), HistData ne cote pas le cuivre (verifie "
-        "XCUUSD/HGUSD/COPUSD absents). US500 seul ne suffit pas, le signal "
-        "est le cuivre. Aucun proxy silencieux."))
+    results.append(non_testable(61, "Copper vs gold", -0.02,
+        "Copper intraday 2018-2022 not cleanly available: Yahoo HG=F 1h "
+        "refuses the period (422), HistData does not quote copper (checked "
+        "XCUUSD/HGUSD/COPUSD absent). US500 alone is not enough, the signal "
+        "is copper. No silent proxy."))
     results.append(s62()); results.append(s63()); results.append(s64())
-    results.append(non_testable(65, "Platine et palladium en breadth", -0.03,
-        "Platine/palladium intraday 2018-2022 indisponibles proprement : "
-        "Yahoo PL=F/PA=F 1h refuse la periode (422), HistData ne cote ni "
-        "XPTUSD ni XPDUSD (verifie). Breadth 3 metaux impossible sans "
-        "proxy silencieux."))
-    results.append(non_testable(66, "Prime futures/spot", -0.03,
-        "Base GC-XAU intraday synchronisee indisponible : Yahoo GC=F 1h "
-        "refuse 2018-2022 (422), HistData ne cote pas GC ; de plus la base "
-        "exige le roll des echeances et une synchronisation tick, absents "
-        "des sources publiques propres. Spec elle-meme : 'donnees "
-        "synchronisees obligatoires'."))
-    results.append(non_testable(67, "Spread broker elargi", -0.04,
-        "Aucune serie de spread : HistData XAUUSD est bid-only et le champ "
-        "volume vaut 0 sur 100% des barres M1 2018-2022. Le spread depend "
-        "du broker (spec) ; un proxy par amplitude M1 mesurerait la "
-        "volatilite, pas le spread : refuse comme proxy silencieux."))
+    results.append(non_testable(65, "Platinum and palladium breadth", -0.03,
+        "Platinum/palladium intraday 2018-2022 not cleanly available: "
+        "Yahoo PL=F/PA=F 1h refuses the period (422), HistData quotes neither "
+        "XPTUSD nor XPDUSD (checked). 3-metal breadth impossible without a "
+        "silent proxy."))
+    results.append(non_testable(66, "Futures/spot premium", -0.03,
+        "Synchronized intraday GC-XAU basis unavailable: Yahoo GC=F 1h "
+        "refuses 2018-2022 (422), HistData does not quote GC; moreover the basis "
+        "requires contract rolls and tick synchronization, absent "
+        "from clean public sources. Spec itself: 'synchronized data "
+        "required'."))
+    results.append(non_testable(67, "Widened broker spread", -0.04,
+        "No spread series: HistData XAUUSD is bid-only and the "
+        "volume field is 0 on 100% of M1 bars 2018-2022. Spread is broker-dependent "
+        "(spec); an M1-range proxy would measure "
+        "volatility, not spread: refused as a silent proxy."))
     results.append(s68()); results.append(s69()); results.append(s70())
     results.append(s71()); results.append(s72()); results.append(s73())
     results.append(s74()); results.append(s75())
@@ -1081,26 +1080,26 @@ def main():
     out = {
         "meta": {
             "bloc": "3/4", "strategies": "51-75",
-            "is": "2018-2022 HistData XAUUSD M1 bid, resample M15/H1",
-            "fuseau": "HistData GMT-5 sans DST -> UTC -> Europe/Berlin "
-                      "(serveur IC GMT+2/+3 approxime)",
-            "conventions": "signal cloture, entree open suivante, SL/TP sur "
-                           "cloture, catastrophe 3A intrabarre, flat 23:30 "
-                           "serveur, 1 position, 1 trade/jour, couts "
-                           "0,22 $/oz, R = risque initial, defaut SL 1,5A "
-                           "sortie 8 barres",
-            "gate": ">=100/an, plateau >=+0,10R, t>=2,5, voisins_moy>0",
-            "plateau": "config maximisant moyenne(config+voisins a un pas) "
-                       "sur grille declaree 9-27 configs + ablation comptee ; "
-                       "candidats restreints a n>=250 si une config y arrive "
-                       "(garde-fou uniforme anti n minuscule)",
-            "cross_asset": "Yahoo 1h 2018-2022 refuse (422) ; EURUSD/AUDUSD "
-                           "HistData M1, BTCUSDT Binance Vision 1h ; "
-                           "58/59/61/65/66/67 non testables (raisons par "
-                           "strategie)",
-            "tick_volume": "volume HistData = 0 partout ; proxy activite M1 "
-                           "declare pour 68/69/70/71",
-            "per_year": "n/5 (warmups inclus, declares par strategie)",
+            "is": "2018-2022 HistData XAUUSD M1 bid, M15/H1 resample",
+            "fuseau": "HistData GMT-5 without DST -> UTC -> Europe/Berlin "
+                      "(approx. IC server GMT+2/+3)",
+            "conventions": "signal on close, entry at next open, SL/TP on "
+                           "close, catastrophe 3A intrabar, flat 23:30 "
+                           "server, 1 position, 1 trade/day, costs "
+                           "0.22 $/oz, R = initial risk, default SL 1.5A "
+                           "exit after 8 bars",
+            "gate": ">=100/yr, plateau >=+0.10R, t>=2.5, voisins_moy>0",
+            "plateau": "config maximising mean(config+one-step neighbours) "
+                       "over declared 9-27 config grid + counted ablation; "
+                       "candidates restricted to n>=250 if a config reaches it "
+                       "(uniform safeguard against tiny n)",
+            "cross_asset": "Yahoo 1h 2018-2022 refused (422); EURUSD/AUDUSD "
+                           "HistData M1, BTCUSDT Binance Vision 1h; "
+                           "58/59/61/65/66/67 not testable (reasons per "
+                           "strategy)",
+            "tick_volume": "volume HistData = 0 everywhere; proxy activity M1 "
+                           "declared for 68/69/70/71",
+            "per_year": "n/5 (warmups included, declared per strategy)",
         },
         "strategies": results,
     }
@@ -1110,14 +1109,14 @@ def main():
     for r in results:
         sp, pl = r["spec_run"], r["plateau"]
         if sp is None:
-            print(f"{r['n']:3d} {r['nom'][:38]:38s} NON TESTABLE")
+            print(f"{r['n']:3d} {r['nom'][:38]:38s} NOT TESTABLE")
         else:
             print(f"{r['n']:3d} {r['nom'][:38]:38s} spec n={sp['n']:4d} "
                   f"exp={sp['exp']} t={sp['t']} | plateau cfg={pl['configs']} "
-                  f"n={pl['n']:4d} /an={pl['per_year']} exp={pl['exp']} "
-                  f"t={pl['t']} voisins={pl['voisins_moy']} "
+                  f"n={pl['n']:4d} /yr={pl['per_year']} exp={pl['exp']} "
+                  f"t={pl['t']} neighbours={pl['voisins_moy']} "
                   f"gate={r['gate']}")
-    print("JSON ecrit:", path)
+    print("JSON written:", path)
 
 if __name__ == "__main__":
     main()
