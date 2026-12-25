@@ -1,35 +1,35 @@
 //+------------------------------------------------------------------+
 //| AMRM_Quant_Manhattan_V2_1.mq5 - XAUUSD H1                        |
-//| V2 = V1.3 (v1.64) corrigee pour des backtests realistes          |
+//| V2 = V1.3 (v1.64) corrected for realistic backtests              |
 //|                                                                  |
-//| CORRECTIONS (la logique de signal est inchangee) :               |
-//|  1. Sortie partielle UNE SEULE FOIS par trade. En V1.3 elle se   |
-//|     repetait a chaque tick des que r >= 1 : la position etait    |
-//|     quasi soldee a +1R (SL -1R / TP +1R de fait).                |
-//|  2. R calcule sur le risque INITIAL du trade (g_init_risk). En   |
-//|     V1.3 le risque etait recalcule depuis le SL courant : apres  |
-//|     le 1er trailing (SL au-dessus de l'entree), risk <= 0 et la  |
-//|     gestion s'arretait pour le reste du trade.                   |
-//|  3. Gestion des positions (partiel, trailing) toujours active,   |
-//|     meme hors session ou quand une limite de risque est atteinte.|
-//|  4. Entree uniquement au 1er tick d'une nouvelle barre H1        |
-//|     (signal sur barres cloturees). Plus de re-entree en cours de |
-//|     barre apres une sortie (last_bar_time n'etait mis a jour que |
-//|     lorsque l'EA etait a plat).                                  |
-//|  5. Taille plafonnee (MaxLots, MaxSizingBalance), arrondi vers   |
-//|     le bas, trade ignore si le lot calcule < lot minimum.        |
-//|  6. Trailing : respect de la distance minimale broker, SL        |
-//|     normalise. Slippage max (Deviation) et filling du symbole.   |
+//| CORRECTIONS (signal logic unchanged):                            |
+//|  1. Partial exit ONCE per trade. In V1.3 it repeated on every    |
+//|     tick once r >= 1: the position was almost fully closed at    |
+//|     +1R (effectively SL -1R / TP +1R).                           |
+//|  2. R computed on the trade's INITIAL risk (g_init_risk). In     |
+//|     V1.3 risk was recomputed from the current SL: after the 1st  |
+//|     trailing step (SL above entry), risk <= 0 and management     |
+//|     stopped for the rest of the trade.                           |
+//|  3. Position management (partial, trailing) always active,      |
+//|     even out of session or when a risk limit is hit.            |
+//|  4. Entry only on the 1st tick of a new H1 bar (signal on        |
+//|     closed bars). No more mid-bar re-entry after an exit         |
+//|     (last_bar_time was only updated when the EA was flat).       |
 //|                                                                  |
-//|  7. (V2.1) Second objectif explicite : apres le partiel, le TP du|
-//|     solde est place a Target2R x R (1.5 par defaut). Remplace    |
-//|     l'astuce Trail_ATR_Mult=0 (SL pose au prix courant), fragile |
-//|     en reel (stop invalide) et dependante du chemin de ticks.    |
-//|     Trail_ATR_Mult = 0 desactive desormais le trailing.          |
+//|  5. Size capped (MaxLots, MaxSizingBalance), rounded down,       |
+//|     trade skipped if computed lot < minimum lot.                 |
+//|  6. Trailing: broker minimum distance respected, SL normalised.  |
+//|     Max slippage (Deviation) and symbol filling mode.            |
 //|                                                                  |
-//| NB : ma_f[1] / bb_base[1] = barre H1 n-2 alors que close = barre |
-//| n-1 (decalage d'une barre herite de la V1.3, conserve a dessein  |
-//| pour ne pas changer le signal).                                  |
+//|  7. (V2.1) Explicit second target: after the partial, the TP of  |
+//|     the remainder is placed at Target2R x R (1.5 by default).    |
+//|     Replaces the Trail_ATR_Mult=0 trick (SL at current price),   |
+//|     fragile live (invalid stop) and tick-path dependent.         |
+//|     Trail_ATR_Mult = 0 now disables trailing.                    |
+//|                                                                  |
+//| NB: ma_f[1] / bb_base[1] = H1 bar n-2 while close = bar n-1     |
+//| (one-bar offset inherited from V1.3, kept deliberately so as     |
+//| not to change the signal).                                       |
 //+------------------------------------------------------------------+
 #property copyright "Manhattan Quant Belfort V2.1"
 #property version   "2.10"
@@ -48,7 +48,7 @@ input int    SlowMA = 75;
 input bool   UseSessionFilter = true;
 input int    StartHourUTC = 8;
 input int    EndHourUTC = 22;
-input int    GMTOffsetHours = 0;   // ajuste si l'heure reelle de declenchement derive de StartHourUTC/EndHourUTC
+input int    GMTOffsetHours = 0;   // adjust if the actual trigger time drifts from StartHourUTC/EndHourUTC
 input double MaxDailyRisk = 3.0;
 input double MaxWeeklyRisk = 10.0;
 input double SL_ATR_Mult = 1.1;
@@ -60,25 +60,25 @@ input int    PrintCooldownSec = 1800;
 input double AlertDailyWarnPct  = 80.0;
 input double AlertWeeklyWarnPct = 80.0;
 input double ADX_TransitionZone = 3.0;
-input int    ReversalNotifCooldownSec = 300; // cooldown entre 2 notifs de retournement (secondes)
+input int    ReversalNotifCooldownSec = 300; // cooldown between 2 reversal notifications (seconds)
 
-//--- Stochastic (filtre de timing d'entree dans la tendance)
-input bool   UseStochFilter = true; // active/desactive le filtre stochastic
+//--- Stochastic (entry-timing filter within the trend)
+input bool   UseStochFilter = true; // enable/disable the stochastic filter
 input int    Stoch_K = 14;
 input int    Stoch_D = 3;
 input int    Stoch_Slowing = 3;
 input double Stoch_Oversold = 20.0;
 input double Stoch_Overbought = 80.0;
 
-//--- V2 : sortie partielle, trailing, taille, execution
-input bool   UsePartialExit = true;   // sortie partielle (une seule fois par trade)
-input double PartialR = 1.0;          // declenchement en multiples de R (risque initial)
-input double PartialPct = 50.0;       // % du volume ferme
-input double Target2R = 1.5;          // objectif du solde apres le partiel, en multiples de R (0 = TP initial conserve)
-input double TrailStartR = 1.5;       // le trailing demarre a ce multiple de R
-input double MaxLots = 20.0;          // plafond de taille (lots)
-input double MaxSizingBalance = 0.0;  // solde max pris en compte pour la taille (0 = pas de plafond)
-input int    Deviation = 20;          // deviation max (points)
+//--- V2: partial exit, trailing, size, execution
+input bool   UsePartialExit = true;   // partial exit (once per trade)
+input double PartialR = 1.0;          // trigger in multiples of R (initial risk)
+input double PartialPct = 50.0;       // % of volume closed
+input double Target2R = 1.5;          // remainder target after the partial, in multiples of R (0 = keep initial TP)
+input double TrailStartR = 1.5;       // trailing starts at this multiple of R
+input double MaxLots = 20.0;          // size cap (lots)
+input double MaxSizingBalance = 0.0;  // max balance used for sizing (0 = no cap)
+input int    Deviation = 20;          // max deviation (points)
 
 int atr_h, adx_h, bb_h, ma_fast_h, ma_slow_h, stoch_h;
 double atr[], adx[], bb_upper[], bb_lower[], bb_base[], ma_f[], ma_s[], stoch_main[];
@@ -104,10 +104,10 @@ int      month_cap_hit_count = 0;
 int      month_reversal_alert_count = 0;
 int      month_adx_transition_count = 0;
 
-//--- suivi du trade courant (un seul trade a la fois)
+//--- current-trade tracking (one trade at a time)
 ulong    g_tracked_ticket = 0;
 bool     g_partial_done   = false;
-double   g_init_risk      = 0.0;   // distance entree -> SL initial (1R)
+double   g_init_risk      = 0.0;   // entry -> initial SL distance (1R)
 
 int OnInit()
 {
@@ -121,7 +121,7 @@ int OnInit()
    if(atr_h == INVALID_HANDLE || adx_h == INVALID_HANDLE || bb_h == INVALID_HANDLE ||
       ma_fast_h == INVALID_HANDLE || ma_slow_h == INVALID_HANDLE || stoch_h == INVALID_HANDLE)
    {
-      Print("Erreur creation indicateurs.");
+      Print("Error creating indicators.");
       return(INIT_FAILED);
    }
 
@@ -135,7 +135,7 @@ int OnInit()
    trade.SetTypeFillingBySymbol(_Symbol);
    session_was_active = IsTradingSession();
 
-   // redemarrage avec une position deja ouverte : on evite un 2e partiel
+   // restart with a position already open: avoid a 2nd partial
    for(int i = PositionsTotal()-1; i >= 0; i--)
    {
       ulong tk = PositionGetTicket(i);
@@ -149,7 +149,7 @@ int OnInit()
       }
    }
 
-   Print("=== MANHATTAN QUANT BOT V2.10 CHARGE (XAUUSD) ===");
+   Print("=== MANHATTAN QUANT BOT V2.10 LOADED (XAUUSD) ===");
    return(INIT_SUCCEEDED);
 }
 void OnDeinit(const int reason)
@@ -158,8 +158,8 @@ void OnDeinit(const int reason)
    IndicatorRelease(ma_fast_h); IndicatorRelease(ma_slow_h); IndicatorRelease(stoch_h);
 }
 
-//--- TimeGMT() suit l'horloge du PC/VPS, pas le temps broker :
-//    on utilise TimeTradeServer() + offset manuel ajustable.
+//--- TimeGMT() follows the PC/VPS clock, not broker time:
+//    we use TimeTradeServer() + adjustable manual offset.
 bool IsTradingSession()
 {
    if(!UseSessionFilter) return true;
@@ -175,9 +175,9 @@ void CheckSessionAlert()
    if(active_now != session_was_active)
    {
       if(active_now)
-         SendNotification("AMRM XAUUSD : session de trading démarrée, le bot est actif.");
+         SendNotification("AMRM XAUUSD: trading session started, the bot is active.");
       else
-         SendNotification("AMRM XAUUSD : session de trading terminée, le bot est en pause.");
+         SendNotification("AMRM XAUUSD: trading session ended, the bot is paused.");
       session_was_active = active_now;
    }
 }
@@ -198,7 +198,7 @@ bool CheckDailyRisk()
 
    if(loss_pct > MaxDailyRisk * AlertDailyWarnPct/100.0 && !daily_warn_sent)
    {
-      SendNotification("AMRM XAUUSD : attention, tu approches de ta limite de perte du jour.");
+      SendNotification("AMRM XAUUSD: warning, you are approaching your daily loss limit.");
       daily_warn_sent = true;
    }
 
@@ -207,7 +207,7 @@ bool CheckDailyRisk()
       if(now - last_daily_print >= PrintCooldownSec)
       {
          Print("=== DAILY RISK CAP HIT - PAUSE ===");
-         SendNotification("AMRM XAUUSD : limite de perte du jour atteinte, le bot fait une pause.");
+         SendNotification("AMRM XAUUSD: daily loss limit reached, the bot is pausing.");
          last_daily_print = now;
          month_cap_hit_count++;
       }
@@ -240,7 +240,7 @@ bool CheckWeeklyRisk()
 
    if(loss_pct > MaxWeeklyRisk * AlertWeeklyWarnPct/100.0 && !weekly_warn_sent)
    {
-      SendNotification("AMRM XAUUSD : attention, tu approches de ta limite de perte de la semaine.");
+      SendNotification("AMRM XAUUSD: warning, you are approaching your weekly loss limit.");
       weekly_warn_sent = true;
    }
 
@@ -248,8 +248,8 @@ bool CheckWeeklyRisk()
    {
       if(now - last_weekly_print >= PrintCooldownSec)
       {
-         Print("=== WEEKLY RISK CAP HIT - PAUSE JUSQU'À LUNDI ===");
-         SendNotification("AMRM XAUUSD : limite de perte de la semaine atteinte, pause jusqu'à lundi.");
+         Print("=== WEEKLY RISK CAP HIT - PAUSED UNTIL MONDAY ===");
+         SendNotification("AMRM XAUUSD: weekly loss limit reached, paused until Monday.");
          last_weekly_print = now;
          month_cap_hit_count++;
       }
@@ -270,8 +270,8 @@ int CountOpenTrades()
    return count;
 }
 
-//--- Taille de position : risque en % du solde (plafonne), arrondi vers le bas,
-//    plafond MaxLots, 0 si le lot calcule est inferieur au minimum.
+//--- Position size: risk as % of balance (capped), rounded down,
+//    MaxLots cap, 0 if the computed lot is below the minimum.
 double CalculateLot(const double riskPct, const double sl_distance)
 {
    double balance = AccountInfoDouble(ACCOUNT_BALANCE);
@@ -333,8 +333,8 @@ double GetMonthlyWinRate(datetime month_start, int &total_closed)
    return (double)wins / total * 100.0;
 }
 
-//--- Place le second objectif du solde de la position (apres le partiel).
-//    Si le prix l'a deja atteint ou est trop proche du niveau, on ferme au marche.
+//--- Place the second target for the position remainder (after the partial).
+//    If price has already reached it or is too close to the level, close at market.
 void ApplyTarget2(const ulong ticket, const int type, const double entry, const double min_stop)
 {
    if(Target2R <= 0.0 || g_init_risk <= 0.0) return;
@@ -352,7 +352,7 @@ void ApplyTarget2(const ulong ticket, const int type, const double entry, const 
       trade.PositionModify(ticket, PositionGetDouble(POSITION_SL), tp2);
 }
 
-//--- Gestion de la position ouverte (appelee a chaque tick, sans condition de session/risque)
+//--- Open-position management (called every tick, regardless of session/risk)
 void ManageTrades()
 {
    double adx_hist[];
@@ -384,7 +384,7 @@ void ManageTrades()
       double price = PositionGetDouble(POSITION_PRICE_CURRENT);
       int type = (int)PositionGetInteger(POSITION_TYPE);
 
-      // nouveau trade : on memorise le risque initial (SL d'origine) et on remet le partiel a zero
+      // new trade: store the initial risk (original SL) and reset the partial flag
       if(ticket != g_tracked_ticket)
       {
          g_tracked_ticket = ticket;
@@ -399,7 +399,7 @@ void ManageTrades()
          else              continue;
       }
 
-      // alerte retournement (cooldown global)
+      // reversal alert (global cooldown)
       double ma_fast_now[];
       ArraySetAsSeries(ma_fast_now, true);
       if(CopyBuffer(ma_fast_h, 0, 0, 1, ma_fast_now) == 1)
@@ -411,7 +411,7 @@ void ManageTrades()
          if(adx_declining && price_crossed_back &&
             (TimeCurrent() - last_reversal_notif >= ReversalNotifCooldownSec))
          {
-            SendNotification("AMRM XAUUSD : signe possible de retournement sur ton trade en cours, surveille.");
+            SendNotification("AMRM XAUUSD: possible reversal sign on your open trade, keep an eye on it.");
             month_reversal_alert_count++;
             last_reversal_notif = TimeCurrent();
          }
@@ -420,7 +420,7 @@ void ManageTrades()
       double dist = (type == POSITION_TYPE_BUY) ? (price - entry) : (entry - price);
       double r = dist / g_init_risk;
 
-      // sortie partielle : une seule fois par trade
+      // partial exit: once per trade
       if(UsePartialExit && !g_partial_done && r >= PartialR)
       {
          double vol = PositionGetDouble(POSITION_VOLUME);
@@ -435,14 +435,14 @@ void ManageTrades()
          }
          else
          {
-            g_partial_done = true;   // volume trop petit pour scinder
+            g_partial_done = true;   // volume too small to split
             ApplyTarget2(ticket, type, entry, min_stop);
          }
          if(!PositionSelectByTicket(ticket)) continue;
          sl = PositionGetDouble(POSITION_SL);
       }
 
-      // trailing sur ATR, uniquement dans le sens favorable
+      // ATR trailing, only in the favourable direction
       if(atr_ok && Trail_ATR_Mult > 0.0 && r >= TrailStartR)
       {
          double trail = atr_l[0] * Trail_ATR_Mult;
@@ -477,9 +477,9 @@ void CheckMonthlyBriefing()
       int total_closed;
       double win_rate = GetMonthlyWinRate(TimeCurrent() - 31*86400, total_closed);
 
-      string mois_noms[] = {"Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"};
+      string mois_noms[] = {"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
       string msg = StringFormat(
-         "AMRM XAUUSD Bilan %s: %d trades, %.0f%% gagnants, solde %+.1f%%, cap touché %dx, retournement %dx, transition ADX %dx",
+         "AMRM XAUUSD Report %s: %d trades, %.0f%% winners, balance %+.1f%%, cap hit %dx, reversal %dx, ADX transition %dx",
          mois_noms[current_month_num-1], month_trade_count, win_rate, perf_pct,
          month_cap_hit_count, month_reversal_alert_count, month_adx_transition_count
       );
@@ -495,8 +495,8 @@ void CheckMonthlyBriefing()
    }
 }
 
-//--- true uniquement au 1er tick d'une nouvelle barre H1 (mis a jour a chaque tick,
-//    que l'EA soit a plat ou en position)
+//--- true only on the 1st tick of a new H1 bar (updated every tick,
+//    whether the EA is flat or in a position)
 bool IsNewBar()
 {
    datetime t = iTime(_Symbol, PERIOD_H1, 0);
@@ -510,14 +510,14 @@ void OnTick()
    CheckMonthlyBriefing();
    CheckSessionAlert();
 
-   // 1) gestion des positions : toujours active (hors session, hors limite de risque)
+   // 1) position management: always active (out of session, beyond risk limit)
    if(CountOpenTrades() >= 1) ManageTrades();
 
-   // 2) limites de risque : alertes + blocage des NOUVELLES entrees uniquement
+   // 2) risk limits: alerts + block NEW entries only
    bool risk_ok = CheckDailyRisk();
    if(!CheckWeeklyRisk()) risk_ok = false;
 
-   // 3) signaux evalues une seule fois par barre, a son ouverture
+   // 3) signals evaluated once per bar, at its open
    if(!IsNewBar()) return;
 
    if(CopyBuffer(atr_h,0,1,3,atr)<3 || CopyBuffer(adx_h,0,1,3,adx)<3 ||
@@ -531,13 +531,13 @@ void OnTick()
    bool adx_near_threshold = MathAbs(adx[0] - ADX_TrendThreshold) <= ADX_TransitionZone;
    if(adx_near_threshold && !adx_transition_sent && in_session)
    {
-      SendNotification("AMRM XAUUSD : le marché change peut-être de régime (proche du seuil de tendance).");
+      SendNotification("AMRM XAUUSD: the market may be changing regime (near the trend threshold).");
       adx_transition_sent = true;
       month_adx_transition_count++;
    }
    if(!adx_near_threshold) adx_transition_sent = false;
 
-   if(CountOpenTrades() >= 1) return;     // un seul trade a la fois
+   if(CountOpenTrades() >= 1) return;     // one trade at a time
    if(!in_session || !risk_ok) return;
 
    double close = iClose(_Symbol, PERIOD_H1, 1);
@@ -545,8 +545,8 @@ void OnTick()
    bool bull_trend = ma_f[1] > ma_s[1] && close > ma_f[1];
    bool bear_trend = ma_f[1] < ma_s[1] && close < ma_f[1];
 
-   //--- Stochastic : timing d'entree dans le pullback (cross de sortie de survente/surachat
-   //    dans une fenetre de barres). Si UseStochFilter=false, filtre neutralise.
+   //--- Stochastic: entry timing in the pullback (cross out of oversold/overbought
+   //    within a bar window). If UseStochFilter=false, filter disabled.
    bool stoch_buy_trigger  = !UseStochFilter;
    bool stoch_sell_trigger = !UseStochFilter;
    if(UseStochFilter)

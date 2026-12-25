@@ -1,41 +1,41 @@
 #!/usr/bin/env python3
 """
-Bloc 4/4 : stratégies 76-100 de la liste Claude (or intraday), IS 2018-2022.
+Block 4/4: strategies 76-100 from Claude's list (intraday gold), IS 2018-2022.
 
-Données : HistData XAUUSD M1 (DAT_ASCII_XAUUSD_M1_{2018..2022}.zip),
-format ';' ts o h l c v, ts = début de minute en GMT-5 SANS DST (convention
-HistData). Conversion : UTC = ts + 5h, puis heure serveur IC approchée par
-Europe/Berlin (GMT+2/+3, DST européen ; l'IC réel suit le DST US, écart
-possible ~2-3 semaines/an aux transitions). Resample M15/H1 sur l'heure
-serveur naïve ainsi obtenue ; D1 = agrégation par date serveur.
+Data: HistData XAUUSD M1 (DAT_ASCII_XAUUSD_M1_{2018..2022}.zip),
+format ';' ts o h l c v, ts = minute start in GMT-5 WITHOUT DST (HistData
+convention). Conversion: UTC = ts + 5h, then approximate IC server time via
+Europe/Berlin (GMT+2/+3, European DST; real IC follows US DST, possible
+~2-3 weeks/yr difference at transitions). M15/H1 resample on the naive server
+time obtained this way; D1 = aggregation by server date.
 
-Conventions Claude appliquées partout :
-- signal à la clôture de la barre, entrée à l'ouverture de la barre suivante ;
-- A = ATR(14) Wilder de l'unité de temps du signal ;
-- SL/TP évalués sur clôture (sortie au prix de clôture), stop catastrophe
-  en dur à 3A (sortie intrabarre au niveau 3A si touché) ;
-- flat 23:30 serveur (sortie à la clôture de la barre se terminant >= 23:30,
-  ou avant tout changement de date) ;
-- 1 position, 1 trade/jour (date serveur d'entrée) ;
-- coûts 0,22 $/oz aller-retour déduits du P&L en $/oz ;
-- R = P&L net / distance de risque initiale (SL) ;
-- défaut remplissage : SL 1,5A, sortie après 8 barres sauf mention contraire.
-Le filtre N (annonces) n'est pas applicable : aucun calendrier fourni
-(stratégie 95 concernée, noté en limites).
+Claude conventions applied everywhere:
+- signal at the bar close, entry at the open of the next bar;
+- A = Wilder ATR(14) of the signal timeframe;
+- SL/TP evaluated on close (exit at close price), hard catastrophe stop
+  at 3A (intrabar exit at the 3A level if touched);
+- flat 23:30 server (exit at the close of the bar ending >= 23:30,
+  or before any date change);
+- 1 position, 1 trade/day (server entry date);
+- costs 0.22 $/oz round trip deducted from P&L in $/oz;
+- R = net P&L / initial risk distance (SL);
+- filler default: SL 1.5A, exit after 8 bars unless stated otherwise.
+The N filter (announcements) is not applicable: no calendar supplied
+(strategy 95 affected, noted in limitations).
 
-Chaque stratégie : run spec telle qu'écrite + grille déclarée de 2-3
-paramètres mécaniques (9-27 configs, la spec est dans la grille), choix du
-plateau = config maximisant la moyenne d'espérance du voisinage (configs à
-1 pas dans chaque paramètre, centre inclus ; éligibilité n>=100 si possible).
-Ablation du filtre quand la spec en contient un (1 config comptée).
-Gate : >=100 trades/an (n/5 ans IS), plateau >= +0,10R, t >= 2,5,
-tous les voisins immédiats > 0.
+Each strategy: spec run as written + declared grid of 2-3 mechanical
+parameters (9-27 configs, the spec is in the grid), plateau choice =
+config maximising mean expectancy over the neighbourhood (configs 1 step
+away in each parameter, centre included; eligibility n>=100 if possible).
+Filter ablation when the spec has one (1 config counted).
+Gate: >=100 trades/yr (n/5 IS years), plateau >= +0.10R, t >= 2.5,
+all immediate neighbours > 0.
 
-ML 97-99 : walk-forward sans lookahead (détails par stratégie).
-sklearn absent de la machine -> 98 en régression logistique déclarée
-(Newton, numpy), comme prévu par la tâche.
-Volume tick HistData = 0 partout -> RVOL (86) impossible, proxy déclaré.
-US500 absent -> 85 non testable fidèlement, proxy or seul déclaré.
+ML 97-99: walk-forward without lookahead (details per strategy).
+sklearn absent from the machine -> 98 as declared logistic regression
+(Newton, numpy), as planned in the task.
+HistData tick volume = 0 everywhere -> RVOL (86) impossible, declared proxy.
+US500 absent -> 85 not faithfully testable, declared gold-only proxy.
 """
 import itertools
 import json
@@ -51,7 +51,7 @@ DATA = BASE.parent / "orderblock-xau-m30-23-dec" / "donnees-is"
 COST = 0.22
 YEARS = 5.0
 
-# ---------------------------------------------------------------- données
+# ---------------------------------------------------------------- data
 def load_m1():
     frames = []
     for y in range(2018, 2023):
@@ -64,7 +64,7 @@ def load_m1():
     ts = pd.to_datetime(df["ts"], format="%Y%m%d %H%M%S")
     utc = ts + pd.Timedelta(hours=5)                      # GMT-5 -> UTC
     server = utc.dt.tz_localize("UTC").dt.tz_convert("Europe/Berlin")
-    df.index = server.dt.tz_localize(None)                # heure serveur naïve
+    df.index = server.dt.tz_localize(None)                # naive server time
     df = df.drop(columns=["ts", "v"]).sort_index()
     df = df[~df.index.duplicated(keep="first")]
     return df
@@ -87,12 +87,12 @@ def resample(m1, rule):
 M1 = load_m1()
 M15 = resample(M1, "15min")
 H1 = resample(M1, "1h")
-D1 = resample(M1, "1D")          # par date serveur (barres du jour calendaire)
-D1 = D1[D1["cnt"] >= 60]         # écarte les dimanches partiels quasi vides
+D1 = resample(M1, "1D")          # by server date (calendar-day bars)
+D1 = D1[D1["cnt"] >= 60]         # drops near-empty partial Sundays
 for _df in (M15, H1):
     _df["dur"] = 15 if _df is M15 else 60
 
-# valeurs D1 de la veille (strictement avant la date) mappées sur M15/H1
+# prior-day D1 values (strictly before the date) mapped onto M15/H1
 def map_prev_d1(df):
     dates = D1.index.normalize()
     pos = np.searchsorted(dates.values, df["date"].values, side="left") - 1
@@ -113,7 +113,7 @@ IDX = {id(M15): {(d, m): i for i, (d, m) in
        id(H1): {(d, m): i for i, (d, m) in
                 enumerate(zip(H1["date"], H1["minute"]))}}
 
-# ---------------------------------------------------------------- moteur
+# ---------------------------------------------------------------- engine
 def base_sig(df, direction, sl_mult=1.5, tp_r=None, max_bars=8, exit_min=None,
              exit_long=None, exit_short=None, sl_dist=None, tp_price=None):
     n = len(df)
@@ -153,7 +153,7 @@ def run_sig(sig):
         for j in range(e, last + 1):
             if dates[j] != d:
                 exit_px = c[j - 1]; break
-            # stop catastrophe en dur 3A (intrabarre)
+            # hard catastrophe stop 3A (intrabar)
             if (s > 0 and l[j] <= entry - cat) or (s < 0 and h[j] >= entry + cat):
                 exit_px = entry - s * cat; break
             cj = c[j]
@@ -206,7 +206,7 @@ def zscore_r(df, k, win=480):
     r = df["c"] - df["c"].shift(k)
     return ((r - r.rolling(win).mean()) / r.rolling(win).std()).values
 
-# ---------------------------------------------------------------- indicateurs
+# ---------------------------------------------------------------- indicators
 def supertrend(df, period, mult):
     h, l, c = df["h"].values, df["l"].values, df["c"].values
     pc = np.concatenate([[c[0]], c[:-1]])
@@ -288,12 +288,12 @@ def rsi(df, period=14):
     return (100 - 100 / (1 + g / ls)).values
 
 ADX_H1 = adx(H1)
-# ADX H1 (dernière barre H1 clôturée) mappé sur M15
+# ADX H1 (last closed H1 bar) mapped onto M15
 _adx_s = pd.Series(ADX_H1, index=H1.index).shift(1)
 ADX_ON_M15 = _adx_s.reindex(M15.index, method="ffill").values
 
 def timed_dir(df, minute, direction_by_date):
-    """Signal sur la barre se terminant à `minute` (entrée à minute)."""
+    """Signal on the bar ending at `minute` (entry at minute)."""
     dur = int(df["dur"].iloc[0]); out = np.zeros(len(df), dtype=np.int8)
     idx = IDX[id(df)]
     for d, s in direction_by_date.items():
@@ -302,8 +302,8 @@ def timed_dir(df, minute, direction_by_date):
             out[i] = s
     return out
 
-# ---------------------------------------------------------------- stratégies
-# Chaque builder(params, ablation=False) -> sig. params = tuple de la grille.
+# ---------------------------------------------------------------- strategies
+# Each builder(params, ablation=False) -> sig. params = grid tuple.
 
 def s76(p, abl=False):
     period, mult, end_h = p
@@ -430,7 +430,7 @@ def s83(p, abl=False):
                     exit_long=(c < kij).values, exit_short=(c > kij).values)
 
 def _week_ref_open():
-    """Ouverture de la première barre de la semaine (lundi ou 1er jour)."""
+    """Open of the first bar of the week (Monday or 1st day)."""
     df = M15.copy()
     monday = df["date"] - pd.to_timedelta(df["weekday"], unit="D")
     first = df.groupby(monday)["o"].first()
@@ -450,7 +450,7 @@ def s84(p, abl=False):
 
 def s85(p, abl=False):
     (n_last, n_first), entry_h, sl = p
-    # proxy déclaré : inverse du r(20j) de l'or seul (US500 absent)
+    # declared proxy: reverse of gold-only r(20d) (US500 absent)
     dates = list(D1.index.normalize())
     by_month = {}
     for d in dates:
@@ -470,8 +470,8 @@ def s85(p, abl=False):
     return base_sig(H1, direction, sl_mult=sl, max_bars=200, exit_min=22 * 60)
 
 def _activity_ratio():
-    # Proxy RVOL déclaré (volume tick = 0) : activité prix cumulée du jour
-    # (somme |Δclose| M1) vs médiane des 20 mêmes jour-de-semaine/heure.
+    # Declared RVOL proxy (tick volume = 0): cumulative price activity of the day
+    # (sum |Δclose| M1) vs median of the 20 same weekday/time slots.
     m1 = M1.copy(); m1["absret"] = m1["c"].diff().abs()
     act = m1.resample("1h")["absret"].sum().reindex(H1.index)
     df = H1.assign(act=act.values)
@@ -553,7 +553,7 @@ def s91(p, abl=False):
     twap = (df.groupby("date")["c"].cumsum()
             / (df.groupby("date").cumcount() + 1)).values
     side = np.sign(df["c"].values - twap)
-    # longueur de série du même côté (dans le jour)
+    # same-side run length (within the day)
     streak = np.zeros(len(df), dtype=int)
     dates = df["date"].values
     for i in range(len(df)):
@@ -562,7 +562,7 @@ def s91(p, abl=False):
         elif side[i] != 0:
             streak[i] = 1
     slope = twap - np.roll(twap, slope_bars); slope[:slope_bars] = 0
-    # pente seulement si même jour
+    # slope only if same day
     same = np.zeros(len(df), dtype=bool)
     same[slope_bars:] = dates[slope_bars:] == dates[:-slope_bars]
     cond_l = (streak >= count) & (side > 0)
@@ -585,7 +585,7 @@ def s92(p, abl=False):
         direction = np.zeros(len(df), dtype=np.int8)
         tp_price = np.full(len(df), np.nan)
         wk, wk_open, wk_h, wk_l = None, np.nan, -np.inf, np.inf
-        armed, armed_mid = 0, np.nan   # +1 extrême haut armé, -1 extrême bas
+        armed, armed_mid = 0, np.nan   # +1 high extreme armed, -1 low extreme
         for i in range(len(df)):
             if monday[i] != wk:
                 wk, wk_open, wk_h, wk_l, armed = monday[i], df["o"].values[i], h[i], l[i], 0
@@ -625,8 +625,8 @@ def s93(p, abl=False):
         gap = day_open[d] - pc
         if not np.isfinite(gap) or abs(gap) <= gap_thr * atr_d1:
             continue
-        # non comblé : les clôtures du jour avant le contrôle n'ont pas
-        # retraversé la clôture de veille
+        # unfilled: the day's closes before the check have not
+        # crossed back through the prior close
         day_bars = H1[(H1["date"] == d) & (H1["minute"] < check_h * 60)]
         if gap > 0 and (day_bars["c"] <= pc).any():
             continue
@@ -677,7 +677,7 @@ def s96(p, abl=False):
     direction[edge(cond_l)] = 1; direction[edge(cond_s)] = -1
     return base_sig(M15, direction, sl_mult=sl, max_bars=8)
 
-# ---- ML : points de décision 10h/13h/16h/19h (clôture M15), entrée suivante
+# ---- ML: decision points 10:00/13:00/16:00/19:00 (M15 close), next entry
 DEC_IDX = np.flatnonzero(np.isin(M15["minute"].values, [600, 780, 960, 1140])
                          & (M15["weekday"].values < 5))
 DEC_TIME = M15.index.values[DEC_IDX]
@@ -690,11 +690,11 @@ _KNN = {}
 def _knn_neighbours(feat_len):
     if feat_len in _KNN:
         return _KNN[feat_len]
-    # features : feat_len rendements M15 se terminant au point de décision
+    # features: feat_len M15 returns ending at the decision point
     X = np.stack([LOGRET[i - feat_len + 1:i + 1] for i in DEC_IDX])
     fut = M15["c"].values[np.minimum(DEC_IDX + 8, len(M15) - 1)] - M15["c"].values[DEC_IDX]
     months = _months(DEC_TIME)
-    neigh = np.full((len(DEC_IDX), 100), np.nan)   # rendements futurs voisins
+    neigh = np.full((len(DEC_IDX), 100), np.nan)   # neighbouring future returns
     sigma = np.full(len(DEC_IDX), np.nan)
     for mo in sorted(set(months)):
         if mo < pd.Period("2019-01", "M"):
@@ -765,7 +765,7 @@ def _logit_probs(horizon, l2):
         if mo < pd.Period("2019-01", "M"):
             continue
         test = np.flatnonzero(months == mo)
-        # purge + embargo 1 jour : labels du train terminés avant le mois test
+        # purge + 1-day embargo: train labels finished before test month
         train = np.flatnonzero(DEC_TIME < (mo.start_time - pd.Timedelta(days=1)).to_datetime64())
         train = train[np.isfinite(X[train]).all(1)]
         if len(train) < 500:
@@ -809,7 +809,7 @@ def s99(p, abl=False):
     minute = M15["minute"].values
     direction = np.zeros(len(M15), dtype=np.int8)
     for mo in sorted(set(months)):
-        if mo < pd.Period("2020-01", "M"):   # 2 ans d'entraînement requis
+        if mo < pd.Period("2020-01", "M"):   # 2 years of training required
             continue
         test = np.flatnonzero((months == mo) & (minute >= 480) & (minute < 1200))
         train = np.flatnonzero((months >= mo - 24) & (months < mo) & (code >= 0)
@@ -862,97 +862,97 @@ def s100(p, abl=False):
     direction[DEC_IDX[hit]] = 1
     return base_sig(M15, direction, sl_mult=sl, max_bars=8)
 
-# ---------------------------------------------------------------- registre
-# n, nom, E prédite Claude (centrale), builder, grille (listes par paramètre),
-# params spec, ablation (description ou None), limites
+# ---------------------------------------------------------------- registry
+# n, name, Claude predicted E (central), builder, grid (lists per parameter),
+# spec params, ablation (description or None), limitations
 REG = [
- (76, "SuperTrend H1 filtré par session", -0.01, s76,
+ (76, "Session-filtered SuperTrend H1", -0.01, s76,
   [[7, 10, 14], [2, 3, 4], [17, 19, 21]], (10, 3, 19),
-  "sans filtre session 10h-19h",
-  "Sortie inverse tronquée par le flat 23:30 (convention Claude) ; SL défaut 1,5A."),
- (77, "Chandelier sur momentum normalisé", 0.01, s77,
+  "without session filter 10:00-19:00",
+  "Reverse exit truncated by the 23:30 flat (Claude convention); default SL 1.5A."),
+ (77, "Chandelier on normalized momentum", 0.01, s77,
   [[8, 12, 16], [1.5, 2.0, 2.5], [2, 3, 4]], (12, 2.0, 3),
   None,
-  "σ déclaré : écart-type des diffs H1 sur 48 barres × √12 ; Chandelier(22,mult) sur clôture, flat 23:30."),
+  "σ declared: stdev of diffs H1 on 48 bars × √12; Chandelier(22,mult) on close, flat 23:30."),
  (78, "Aroon H1", -0.03, s78,
   [[14, 25, 35], [80, 90, 95], [20, 30, 40]], (25, 90, 30),
-  None, "Symétrique short ajouté (spec long seul implicite) ; sortie croisement, flat 23:30."),
- (79, "Parabolic SAR avec pente D1", -0.02, s79,
+  None, "Symmetric short added (spec implicitly long only); crossover exit, flat 23:30."),
+ (79, "Parabolic SAR with D1 slope", -0.02, s79,
   [[0.01, 0.02, 0.03], [0.1, 0.2, 0.3], [10, 20, 50]], (0.02, 0.2, 20),
-  "sans filtre SMA D1",
-  "Sens D1 = clôture veille vs SMA (pas de lookahead) ; entrée à l'alignement, sortie SAR, flat 23:30."),
- (80, "Heikin-Ashi en série", -0.04, s80,
+  "without SMA D1 filter",
+  "D1 direction = prior close vs SMA (no lookahead); entry on alignment, SAR exit, flat 23:30."),
+ (80, "Heikin-Ashi streak", -0.04, s80,
   [[2, 3, 4], [0.0, 0.05, 0.1], [1.0, 1.5, 2.0]], (3, 0.0, 1.5),
-  None, "Mèche contraire nulle tolérée à la fraction de grille ; sortie 1re HA inverse, flat 23:30."),
- (81, "Cassure Renko synthétique", -0.04, s81,
+  None, "Zero opposite wick tolerated at the grid fraction; exit on 1st reverse HA, flat 23:30."),
+ (81, "Synthetic Renko breakout", -0.04, s81,
   [[4, 8, 12], [2, 3, 4], [1.0, 1.5, 2.0]], (8, 3, 1.5),
-  None, "Brique = ATR D1 veille/diviseur (spec /8) sur clôtures M15 ; signal à la 3e brique alignée exactement ; sortie 8 barres."),
- (82, "Moyenne adaptative KAMA", -0.02, s82,
+  None, "Brick = prior D1 ATR/divisor (spec /8) on M15 closes; signal on exactly the 3rd aligned brick; exit after 8 bars."),
+ (82, "KAMA adaptive average", -0.02, s82,
   [[5, 10, 20], [0.15, 0.3, 0.5], [2, 3, 5]], (10, 0.3, 3),
-  None, "KAMA(ER,2,30) ; pente sur N barres en unités A ; sortie pente nulle/inverse, flat 23:30."),
+  None, "KAMA(ER,2,30); slope on N bars in A units; exit slope zero/reverse, flat 23:30."),
  (83, "Ichimoku H1", -0.03, s83,
   [[7, 9, 12], [20, 26, 32], [40, 52, 65]], (9, 26, 52),
-  "sans filtre nuage (croisement seul)",
-  "Déplacement nuage 26 fixe ; sortie clôture vs Kijun, flat 23:30."),
- (84, "Jeudi/vendredi, momentum hebdomadaire", -0.01, s84,
+  "without cloud filter (crossover only)",
+  "Fixed cloud displacement 26; exit on close vs Kijun, flat 23:30."),
+ (84, "Thursday/Friday weekly momentum", -0.01, s84,
   [[14 * 60 + 45, 15 * 60 + 45, 16 * 60 + 45], [19, 21, 22], [1.0, 1.5, 2.0]],
   (15 * 60 + 45, 21, 1.5), None,
-  "r depuis l'ouverture de la 1re barre de semaine ; aucun seuil (spec) donc trade quasi systématique jeu/ven ; A = ATR M15."),
- (85, "Fin et début de mois élargis", -0.01, s85,
+  "r from the open of the 1st bar of the week; no threshold (spec) so near-systematic Thu/Fri trade; A = M15 ATR."),
+ (85, "Extended month-end and month-start", -0.01, s85,
   [[(3, 2), (5, 4), (7, 5)], [15, 17, 19], [1.0, 1.5, 2.0]], ((5, 4), 17, 1.5),
   None,
-  "NON TESTABLE fidèlement : US500 absent des données fournies. Proxy déclaré : inverse du r(20j) de l'or seul, entrée H1, sortie 22h."),
- (86, "Fériés et demi-séances", -0.02, s86,
+  "NOT faithfully TESTABLE: US500 absent from supplied data. Declared proxy: reverse of gold-only r(20d), H1 entry, 22:00 exit."),
+ (86, "Holidays and half sessions", -0.02, s86,
   [[0.4, 0.6, 0.8], [1.5, 2.0, 2.5], [1.0, 1.5, 2.0]], (0.6, 2.0, 1.5),
-  "sans filtre d'activité (proxy RVOL)",
-  "NON TESTABLE fidèlement : volume tick = 0 dans HistData, RVOL impossible. Proxy déclaré : activité prix cumulée du jour (somme |Δclose| M1) vs médiane 20j même jour/heure ; écart = clôture vs ouverture du jour en A(H1), lun/ven 10h-20h, fade, sortie 8 barres H1."),
- (87, "Saison physique indienne et chinoise", -0.01, s87,
+  "without activity filter (RVOL proxy)",
+  "NOT faithfully TESTABLE: tick volume = 0 in HistData, RVOL impossible. Declared proxy: cumulative price activity of the day (sum |Δclose| M1) vs 20d median same day/time; deviation = close vs day open in A(H1), Mon/Fri 10:00-20:00, fade, exit after 8 H1 bars."),
+ (87, "Indian and Chinese physical season", -0.01, s87,
   [[2, 3, 4], [9, 12, 15], [1.0, 1.5, 2.0]], (3, 12, 1.5), None,
-  "Achat seul mois {jan,avr,sep,oct,nov} ; TF H1 déclarée (A H1), entrée à l'heure pile."),
- (88, "Heure du fix AM Londres", -0.02, s88,
+  "Buy only in months {Jan,Apr,Sep,Oct,Nov}; declared H1 timeframe (A H1), entry on the hour."),
+ (88, "London AM fix time", -0.02, s88,
   [[1.0, 1.5, 2.0], [12 * 60 + 15, 12 * 60 + 45, 13 * 60 + 15], [1.0, 1.5, 2.0]],
   (1.5, 12 * 60 + 45, 1.5), None,
-  "r = clôture fin de fenêtre − ouverture 11:30, A = ATR M15, fade symétrique, sortie 14h."),
- (89, "Settlement COMEX, retour", -0.02, s89,
+  "r = window-end close − 11:30 open, A = M15 ATR, symmetric fade, 14:00 exit."),
+ (89, "COMEX settlement reversion", -0.02, s89,
   [[1.0, 1.5, 2.0], [20 * 60 + 30, 20 * 60 + 45, 21 * 60], [1.0, 1.5, 2.0]],
   (1.5, 20 * 60 + 45, 1.5), None,
-  "r 20:00→20:30 sur M15, fade symétrique à l'heure d'entrée de grille, sortie 22h."),
- (90, "Pause déjeuner de Londres", -0.03, s90,
+  "r 20:00→20:30 on M15, symmetric fade at grid entry time, 22:00 exit."),
+ (90, "London lunch break", -0.03, s90,
   [[1.5, 2.0, 2.5], [14, 15, 16], [1.0, 1.5, 2.0]], (2.0, 15, 1.5), None,
-  "z(r 1h) vs moyenne/écart-type roulants 480 barres M15 ; fade, sortie 15:15 (peut précéder la fin de fenêtre des configs 16h : flat immédiat)."),
- (91, "TWAP journalier en tendance", -0.02, s91,
+  "z(r 1h) vs rolling mean/stdev over 480 M15 bars; fade, exit 15:15 (may precede window end of 16:00 configs: immediate flat)."),
+ (91, "Daily TWAP in trend", -0.02, s91,
   [[8, 12, 16], [4, 8, 12], [1.0, 1.5, 2.0]], (12, 8, 1.5),
-  "sans condition de pente TWAP",
-  "TWAP = moyenne des clôtures M15 du jour ; pente sur N barres même jour ; sortie recroisement, flat 23:30."),
- (92, "Point médian du range hebdomadaire", -0.03, s92,
+  "without TWAP slope condition",
+  "TWAP = mean of the day's M15 closes; slope over N bars same day; exit on re-cross, flat 23:30."),
+ (92, "Weekly range midpoint", -0.03, s92,
   [[0.2, 0.3, 0.4], [0.75, 1.0, 1.25], [1.0, 1.5, 2.0]], (0.3, 1.0, 1.5),
-  "sans filtre ER hebdomadaire",
-  "Range/ER/milieu de semaine en cours (pas de lookahead), milieu gelé à l'armement, TP = milieu, cap 8 barres H1 + flat."),
- (93, "Gap du lundi comblé, étendu aux gaps quotidiens", -0.03, s93,
+  "without weekly ER filter",
+  "Current-week range/ER/midpoint (no lookahead), midpoint frozen when armed, TP = midpoint, cap 8 H1 bars + flat."),
+ (93, "Monday gap fill extended to daily gaps", -0.03, s93,
   [[0.1, 0.15, 0.25], [2, 3, 4], [1.0, 1.5, 2.0]], (0.15, 3, 1.5), None,
-  "Gap = ouverture du jour (1re barre serveur) − clôture veille ; non comblé vérifié sur clôtures avant l'heure de contrôle ; TP clôture veille, sortie 12h déclarée (spec muette), A H1."),
- (94, "IBS de la veille", -0.02, s94,
+  "Gap = day open (1st server bar) − prior close; unfilled checked on closes before check time; TP prior close, declared 12:00 exit (spec silent), A H1."),
+ (94, "Prior-day IBS", -0.02, s94,
   [[0.1, 0.15, 0.2], [2, 3, 4], [9, 12, 15]], (0.15, 3, 12), None,
-  "IBS D-1 sur barres D1 serveur ; A H1."),
- (95, "Série de barres consécutives", -0.03, s95,
+  "D-1 IBS on server D1 bars; A H1."),
+ (95, "Consecutive-bar streak", -0.03, s95,
   [[4, 6, 8], [2.0, 3.0, 4.0], [0.75, 1.0, 1.5]], (6, 3.0, 1.0), None,
-  "Filtre 'hors annonce' non applicable (aucun calendrier fourni) : run = sans filtre ; série exacte de N clôtures même sens, total en A M15, fade TP grille, sortie 8 barres."),
- (96, "Z-score multi-horizon en range", -0.03, s96,
+  "'Outside announcement' filter not applicable (no calendar supplied): run = without filter; exact run of N closes same direction, total in M15 A, fade with grid TP, exit after 8 bars."),
+ (96, "Multi-horizon z-score in range", -0.03, s96,
   [[1.5, 2.0, 2.5], [15, 20, 25], [1.0, 1.5, 2.0]], (2.0, 20, 1.5),
-  "sans filtre ADX H1",
-  "z roulants 480 barres M15 ; ADX(14) H1 dernière barre clôturée ; fade, sortie 8 barres."),
- (97, "k plus proches voisins", -0.04, s97,
+  "without ADX H1 filter",
+  "Rolling z over 480 M15 bars; ADX(14) H1 last closed bar; fade, exit after 8 bars."),
+ (97, "k-nearest neighbors", -0.04, s97,
   [[25, 50, 100], [0.1, 0.2, 0.3], [8, 16, 24]], (50, 0.2, 16), None,
-  "Walk-forward mensuel expanding, train >=2018, test dès 2019-01, embargo 1j ; décisions 10/13/16/19h ; features = N rendements M15 standardisés sur train ; label = rendement 8 barres ; σ = écart-type train des labels. per_year sur 5 ans IS (train inclus)."),
- (98, "Gradient boosting directionnel", -0.02, s98,
+  "Monthly expanding walk-forward, train >=2018, test from 2019-01, 1d embargo; decisions 10/13/16/19:00; features = N M15 returns standardized on train; label = 8-bar return; σ = train stdev of labels. per_year on 5 years IS (train included)."),
+ (98, "Directional gradient boosting", -0.02, s98,
   [[0.53, 0.57, 0.61], [4, 8, 16], [0.1, 1.0, 10.0]], (0.57, 8, 1.0), None,
-  "sklearn absent -> logistique déclarée (Newton+L2) ; features 1-97 impossibles littéralement : 13 features or déclarées (r1/4/16/96 en A, ATR/médiane, RSI, ADX, heure sin/cos, écart TWAP, IBS veille, z4, z16) ; walk-forward mensuel expanding dès 2019-01, purge+embargo 1j ; décisions 10/13/16/19h, p symétrique, sortie = horizon."),
- (99, "Motifs symboliques", -0.05, s99,
+  "sklearn absent -> declared logistic (Newton+L2); features 1-97 literally impossible: 13 declared gold features (r1/4/16/96 in A, ATR/median, RSI, ADX, hour sin/cos, TWAP deviation, prior IBS, z4, z16); monthly expanding walk-forward from 2019-01, purge+1d embargo; decisions 10/13/16/19:00, symmetric p, exit = horizon."),
+ (99, "Symbolic patterns", -0.05, s99,
   [[4, 5, 6], [2.0, 3.0, 4.0], [2, 4, 8]], (5, 3.0, 4), None,
-  "Walk-forward : t par motif sur 24 mois glissants, tradé le mois suivant, test dès 2020-01 ; décisions M15 08h-20h, min 30 occurrences ; t gonflé par rendements futurs chevauchants (limite) ; per_year sur 5 ans IS."),
- (100, "Phases de cycle par FFT", -0.06, s100,
+  "Walk-forward: t by pattern over rolling 24 months, traded the next month, test from 2020-01; M15 decisions 08:00-20:00, min 30 occurrences; t inflated by overlapping future returns (limitation); per_year on 5 years IS."),
+ (100, "FFT cycle phases", -0.06, s100,
   [[128, 256, 384], [-0.5, -0.7, -0.9], [1.0, 1.5, 2.0]], (256, -0.7, 1.5), None,
-  "FFT clôtures M15 détrendées, période dominante 16-128 barres, décisions 10/13/16/19h, long seul au creux (composante < seuil×amplitude et dérivée > 0) ; sortie 8 barres."),
+  "FFT of detrended M15 closes, dominant period 16-128 bars, decisions 10/13/16/19:00, long only at trough (component < threshold×amplitude and derivative > 0); exit after 8 bars."),
 ]
 
 def param_label(p, strat_n):
@@ -973,7 +973,7 @@ def evaluate(entry):
     for combo in combos:
         m = metrics(run_sig(builder(combo)))
         results.append({"params": combo, "m": m})
-    # voisinage : 1 pas dans chaque paramètre (centre inclus) pour le choix
+    # neighbourhood: 1 step in each parameter (centre included) for the choice
     index_of = {c: i for i, c in enumerate(combos)}
     def neighbours(combo, diagonal):
         out = []
@@ -1016,22 +1016,22 @@ def evaluate(entry):
             and (pm["t"] or -9) >= 2.5 and imm_exps and voisins_pos == len(imm_exps))
     reasons = []
     if pm["per_year"] < 100:
-        reasons.append(f"fréquence {pm['per_year']}/an < 100")
+        reasons.append(f"frequency {pm['per_year']}/yr < 100")
     if (pm["exp"] or -9) < 0.10:
-        reasons.append(f"plateau {pm['exp']}R < +0,10R")
+        reasons.append(f"plateau {pm['exp']}R < +0.10R")
     if (pm["t"] or -9) < 2.5:
-        reasons.append(f"t {pm['t']} < 2,5")
+        reasons.append(f"t {pm['t']} < 2.5")
     if not imm_exps or voisins_pos < len(imm_exps):
-        reasons.append(f"voisins positifs {voisins_pos}/{len(imm_exps)}")
+        reasons.append(f"positive neighbours {voisins_pos}/{len(imm_exps)}")
     if n in (85, 86):
-        verdict = ("NON TESTABLE fidèlement (proxy déclaré, chiffres indicatifs) ; "
-                   + ("gate proxy passé" if gate else "gate proxy échoué : " + ", ".join(reasons)))
+        verdict = ("NOT faithfully TESTABLE (declared proxy, indicative figures); "
+                   + ("proxy gate passed" if gate else "proxy gate failed: " + ", ".join(reasons)))
     elif gate:
-        verdict = "SURVIVANT gate IS (à valider OOS, sélection parmi 25 stratégies × grille)"
+        verdict = "IS gate SURVIVOR (to validate OOS, selected among 25 strategies x grid)"
     else:
-        verdict = "Rejetée gate IS : " + ", ".join(reasons)
+        verdict = "Rejected by IS gate: " + ", ".join(reasons)
     return {
-        "n": n, "nom": name, "etiquette": "REMPLISSAGE",
+        "n": n, "nom": name, "etiquette": "FILLER",
         "E_predite_Claude": e_pred,
         "spec_run": {k: spec_m[k] for k in ("n", "per_year", "exp", "t", "pf", "ddR")},
         "plateau": {"params": param_label(best["params"], n),
@@ -1054,21 +1054,21 @@ def main():
         p, s = res["plateau"], res["spec_run"]
         print(f"{res['n']:3d} {res['nom'][:38]:38s} spec n={s['n']:5d} "
               f"E={s['exp']} | plateau {p['params']} n={p['n']} "
-              f"({p['per_year']}/an) E={p['exp']} t={p['t']} "
+              f"({p['per_year']}/yr) E={p['exp']} t={p['t']} "
               f"vois={p['voisins_moy']} {p['voisins_positifs']} | {res['verdict'][:60]}",
               flush=True)
     doc = {"meta": {
-               "bloc": "4/4, stratégies 76-100",
-               "IS": "2018-2022, HistData XAUUSD M1, GMT-5 sans DST -> UTC -> Europe/Berlin (serveur IC approx)",
-               "conventions": "signal clôture, entrée open suivante, SL/TP clôture + catastrophe 3A, flat 23:30 serveur, 1 position, 1 trade/jour, coûts 0,22 $/oz, R risque initial, défaut SL 1,5A sortie 8 barres",
-               "plateau": "grille 2-3 paramètres (spec incluse), choix = moyenne d'espérance du voisinage 1 pas (centre inclus), éligibilité n>=100 si possible",
-               "gate": ">=100/an, plateau >=+0,10R, t>=2,5, tous voisins immédiats >0",
+               "bloc": "4/4, strategies 76-100",
+               "IS": "2018-2022, HistData XAUUSD M1, GMT-5 without DST -> UTC -> Europe/Berlin (approx. IC server)",
+               "conventions": "signal on close, entry at next open, SL/TP on close + 3A catastrophe, flat 23:30 server, 1 position, 1 trade/day, costs 0.22 $/oz, R initial risk, default SL 1.5A exit after 8 bars",
+               "plateau": "2-3 parameter grid (spec included), choice = mean expectancy over 1-step neighbourhood (centre included), eligibility n>=100 if possible",
+               "gate": ">=100/yr, plateau >=+0.10R, t>=2.5, all immediate neighbours >0",
                "barres": {"M15": int(len(M15)), "H1": int(len(H1)), "D1": int(len(D1))}},
            "strategies": out}
     with open(BASE / "bloc4.json", "w") as f:
         json.dump(doc, f, ensure_ascii=False, indent=1, allow_nan=False)
     assert len(out) == 25
-    print("OK 25 stratégies ->", BASE / "bloc4.json")
+    print("OK 25 strategies ->", BASE / "bloc4.json")
 
 if __name__ == "__main__":
     main()

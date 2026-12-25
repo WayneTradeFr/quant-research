@@ -1,98 +1,98 @@
-# SuperTrend + entrée sur pullback — XAUUSD M30
+# SuperTrend + pullback entry — XAUUSD M30
 
-Stratégie de suivi de tendance basée sur la SuperTrend (ATR), avec filtre de tendance DEMA, entrée sur rebond après le flip et pyramidage sur repli. Codée en MQL5.
+A trend-following strategy based on the SuperTrend (ATR), with a DEMA trend filter, a bounce entry after the flip, and pyramiding on pullbacks. I coded it in MQL5.
 
-> **EN summary** — SuperTrend trend follower on XAUUSD M30 with DEMA(250) trend filter, pullback entry after the flip and pyramiding on pullbacks. Tested 2016-2026: 1,795 signals (2,793 positions incl. adds), profit factor 1.24, Sharpe 1.24, max balance drawdown 21%. IS (2016-2021) and OOS (2022-2026) are consistent (PF 1.30 vs 1.28, CAGR 9.4% vs 10.8%). **Main caveats: returns are concentrated in 2020-2021 and 2023-2026 (flat 2016-2019), 10 signals make 72% of the profit, and pyramiding raises net profit by 40% but max drawdown by 80%: it behaves like leverage.**
+> **Summary** — I tested this SuperTrend trend follower on XAUUSD M30 with a DEMA(250) trend filter, pullback entry after the flip and pyramiding on pullbacks, over 2016-2026: 1,795 signals (2,793 positions incl. adds), profit factor 1.24, Sharpe 1.24, max balance drawdown 21%. My IS (2016-2021) and OOS (2022-2026) results are consistent (PF 1.30 vs 1.28, CAGR 9.4% vs 10.8%). **Main caveats: my returns are concentrated in 2020-2021 and 2023-2026 (flat 2016-2019), 10 signals make 72% of the profit, and pyramiding raises net profit by 40% but max drawdown by 80%: it behaves like leverage.**
 
-## Idée
+## My idea
 
-La SuperTrend suit une ligne dynamique basée sur l'ATR ; un « flip » signale un changement de tendance. Comme tout suiveur de tendance, la stratégie perd souvent (~32 % de signaux gagnants) mais capture quelques grands mouvements : gain moyen 889 USD contre perte moyenne 427 USD par position.
+The SuperTrend follows a dynamic line based on ATR; a "flip" signals a trend change. Like any trend follower, I lose often (~32% winning signals) but capture a few large moves: average gain 889 USD against average loss 427 USD per position.
 
-## Logique (version testée, v3.40)
+## Logic (tested version, v3.40)
 
-- **Signal** : SuperTrend (ATR 25, multiplicateur 3,0, source = clôture) sur **M30**. Un flip ferme la position opposée (stop-and-reverse).
-- **Filtre de tendance** : DEMA 250 (longs au-dessus, shorts en dessous).
-- **Entrée sur pullback** : après un flip, on n'entre pas tout de suite. On attend un rebond de 0,5 × ATR depuis l'extrême du flip, puis une bougie M5 de reprise dans le sens du flip. Annulé si le prix clôture au-delà de la ligne SuperTrend, ou après 12 barres M30.
-- **Stop** : la ligne SuperTrend elle-même, remontée en cliquet (jamais en arrière). Pas de take profit.
-- **Sizing** : 0,5 % du solde par trade, calculé sur la distance au stop. Le risque étant en % du solde, **les gains en dollars croissent mécaniquement avec le capital** (voir rendements en %).
-- **Pyramidage sur repli** : jusqu'à 3 ajouts à 0,25 % de risque, seulement si le trade a déjà gagné 2R, qu'un repli de 0,5 × ATR s'est produit, puis une bougie de reprise, et que le stop est au moins au point d'entrée.
-- **Options disponibles mais désactivées** : filtre ER/ADX, entrée M5 simple, régression linéaire, ré-entrée, pause en range, réduction du risque en drawdown.
+- **Signal**: SuperTrend (ATR 25, multiplier 3.0, source = close) on **M30**. A flip closes my opposite position (stop-and-reverse).
+- **Trend filter**: DEMA 250 (longs above, shorts below).
+- **Pullback entry**: after a flip, I do not enter right away. I wait for a 0.5 × ATR bounce from the flip extreme, then an M5 resumption candle in the flip direction. Cancelled if price closes beyond the SuperTrend line, or after 12 M30 bars.
+- **Stop**: the SuperTrend line itself, ratcheted up (never backwards). No take profit.
+- **Sizing**: 0.5% of balance per trade, calculated on the distance to the stop. Since risk is in % of balance, **dollar gains grow mechanically with capital** (see returns in %).
+- **Pyramiding on pullback**: up to 3 adds at 0.25% risk, only if the trade has already gained 2R, a 0.5 × ATR pullback has occurred, then a resumption candle, and the stop is at least at the entry point.
+- **Available but disabled options**: ER/ADX filter, simple M5 entry, linear regression, re-entry, range pause, risk reduction in drawdown.
 
-Inputs exacts : [`SuperTrend_M30_tested.set`](SuperTrend_M30_tested.set). Code : [`SuperTrend_ER_EA_v3.mq5`](SuperTrend_ER_EA_v3.mq5).
+Exact inputs: [`SuperTrend_M30_tested.set`](SuperTrend_M30_tested.set). Code: [`SuperTrend_ER_EA_v3.mq5`](SuperTrend_ER_EA_v3.mq5).
 
-> Note : certains inputs par défaut du code (ER, ADX, longueur de régression) diffèrent du `.set` testé ; ils sont sans effet car ces filtres sont désactivés.
+> Note: some default inputs in my code (ER, ADX, regression length) differ from the tested `.set`; they have no effect since those filters are disabled.
 
-## Protocole de test
+## My test protocol
 
-- Optimisation en **IS 2016-2021** (fin 2021 incluse), validation en **OOS 2022-aujourd'hui**, puis test sur toute la période (2016-02-08 → 2026-10-23).
-- Données : IC Markets (EU) Demo, XAUUSD, qualité d'historique 87 %. Les exécutions du rapport n'apparaissent qu'aux secondes 0, 20, 40 et 59 : les ticks sont synthétiques (générés depuis des barres M1), pas des ticks réels. Dépôt initial 100 000 USD, levier 1:100.
-- Compte de type hedging : chaque ajout est une position séparée. Le « nombre de trades » MT5 (2 793) compte les positions ; on dénombre **1 795 signaux** (entrées initiales) dont 998 ajouts de pyramide.
+- I optimized in **IS 2016-2021** (end of 2021 included), validated in **OOS 2022-today**, then tested over the full period (2016-02-08 → 2026-10-23).
+- Data: IC Markets (EU) Demo, XAUUSD, 87% history quality. Executions in the report only appear at seconds 0, 20, 40 and 59: the ticks are synthetic (generated from M1 bars), not real ticks. Initial deposit 100,000 USD, leverage 1:100.
+- Hedging account type: each add is a separate position. The MT5 "number of trades" (2,793) counts positions; I count **1,795 signals** (initial entries), including 998 pyramid adds.
 
-## Résultats
+## Results
 
-| Métrique | Valeur |
+| Metric | Value |
 |---|---|
-| Solde final | 277 101 USD (profit net +177 101 USD) |
-| Signaux / positions | 1 795 / 2 793 |
-| Profit factor (positions) | 1,24 (signaux : 1,29) |
-| Sharpe | 1,24 |
-| Facteur de récupération | 4,26 |
-| Positions gagnantes | 37,27 % (signaux : 32,4 %) |
-| Gain moyen / perte moyenne (positions) | 889 USD / −427 USD |
-| Drawdown max (solde) | 37 864 USD (21,06 %) |
-| Drawdown max (equity) | 41 593 USD (22,71 %) |
-| Pertes consécutives | jusqu'à 16 ; pire série en USD : −11 257 USD (12 trades) |
-| Durée moyenne de position | 15 h 21 |
+| Final balance | 277,101 USD (net profit +177,101 USD) |
+| Signals / positions | 1,795 / 2,793 |
+| Profit factor (positions) | 1.24 (signals: 1.29) |
+| Sharpe | 1.24 |
+| Recovery factor | 4.26 |
+| Winning positions | 37.27% (signals: 32.4%) |
+| Average gain / average loss (positions) | 889 USD / −427 USD |
+| Max drawdown (balance) | 37,864 USD (21.06%) |
+| Max drawdown (equity) | 41,593 USD (22.71%) |
+| Consecutive losses | up to 16; worst streak in USD: −11,257 USD (12 trades) |
+| Average position duration | 15 h 21 |
 
 ### IS / OOS
 
-Découpage au 1er janvier 2022, par date de clôture des signaux.
+I split at 1 January 2022, by signal closing date.
 
-| Période | Signaux | Profit net | Profit factor | Rendement annualisé | Drawdown max (solde) |
+| Period | Signals | Net profit | Profit factor | Annualized return | Max drawdown (balance) |
 |---|---|---|---|---|---|
-| IS 2016-2021 | 935 | +69 487 USD | 1,30 | 9,4 % | 16,9 % |
-| OOS 2022-2026 | 860 | +107 614 USD | 1,28 | 10,8 % | 18,7 % |
+| IS 2016-2021 | 935 | +69,487 USD | 1.30 | 9.4% | 16.9% |
+| OOS 2022-2026 | 860 | +107,614 USD | 1.28 | 10.8% | 18.7% |
 
-Le profit factor et le rendement annualisé sont proches entre IS et OOS, ce qui est encourageant.
+The profit factor and annualized return are close between IS and OOS, which is encouraging.
 
-### Rendement annuel
+### Annual return
 
-![Rendement annuel](annual_returns.svg)
+![Annual return](annual_returns.svg)
 
-![Courbe de solde](equity.svg)
+![Balance curve](equity.svg)
 
-## Pyramidage : un levier, pas un edge
+## Pyramiding: leverage, not an edge
 
-Comparaison des positions initiales seules et du total (drawdown calculé sur les trades clôturés) :
+Comparison of initial positions alone against the total (drawdown calculated on closed trades):
 
-| | Profit net | Drawdown max | Profit net / drawdown |
+| | Net profit | Max drawdown | Net profit / drawdown |
 |---|---|---|---|
-| Positions initiales seules (1 795) | +126 507 USD | 21 037 USD (14,1 %) | 6,0 |
-| Avec pyramidage (2 793 positions) | +177 101 USD | 37 864 USD (21,1 %) | 4,7 |
+| Initial positions alone (1,795) | +126,507 USD | 21,037 USD (14.1%) | 6.0 |
+| With pyramiding (2,793 positions) | +177,101 USD | 37,864 USD (21.1%) | 4.7 |
 
-Les ajouts sont individuellement rentables (998 positions, +50 594 USD, PF 1,33), mais ils augmentent le profit de 40 % et le drawdown de 80 %. Le ratio profit/drawdown se dégrade : le pyramidage agit comme une hausse du risque par trade, pas comme une amélioration de l'edge. La référence pour juger la stratégie est donc la version sans pyramidage.
+My adds are individually profitable (998 positions, +50,594 USD, PF 1.33), but they raise profit by 40% and drawdown by 80%. The profit/drawdown ratio degrades: pyramiding acts like a rise in risk per trade, not an improvement of my edge. My reference for judging the strategy is therefore the version without pyramiding.
 
-## Coûts
+## Costs
 
-- **Swap : −14 111 USD**, soit environ 7 % du profit avant swap (191 212 USD).
-- **Commission : 0 USD** dans ce test (type de compte sans commission) ; à tester avec des coûts réalistes.
-- Spread : celui du broker dans le testeur MT5.
+- **Swap: −14,111 USD**, about 7% of profit before swap (191,212 USD).
+- **Commission: 0 USD** in this test (commission-free account type); to be tested with realistic costs.
+- Spread: the broker's spread in the MT5 tester.
 
-## Limites (à lire avant toute conclusion)
+## Limitations (read before drawing any conclusion)
 
-1. **Rendements irréguliers dans le temps.** Les années 2016 à 2019 sont plates (solde de 98 219 USD fin 2019 pour 100 000 USD au départ, avec 2016 et 2018 négatives). Les gains viennent de 2020-2021 (+28,9 % et +33,9 %) et de 2023-2026. La proximité IS/OOS ne dit pas comment la stratégie se comporte dans un marché de l'or sans tendance.
-2. **Concentration des gains.** Les 10 plus gros signaux représentent 72 % du profit net. Sans eux : +48 873 USD. Sans les 20 plus gros : −42 024 USD.
-3. **Pyramidage = levier** (voir plus haut) : les résultats avec pyramidage ne sont pas comparables à ceux d'une stratégie à risque constant.
-4. **Capitalisation.** Le risque est en % du solde : comparer les années en %, pas en dollars.
-5. **Un seul actif retenu.** Les tests sur d'autres marchés n'ont été concluants que sur l'or et, en long seulement, sur le Nasdaq ; US500 et DXY sont perdants.
-6. **Optimisation** : ATR, multiplicateur, DEMA et pullback ont été ajustés ; pas encore de carte de sensibilité ni de walk-forward.
-7. **Ticks synthétiques.** Les sorties passent surtout par le stop en attente placé sur la ligne SuperTrend (suivie en cliquet), donc elles sont peu exposées au dépassement observé sur d'autres stratégies. L'effet de la modélisation des ticks sur l'entrée par pullback (bougies M5) et sur la pyramide n'a toutefois pas été mesuré. Voir le [post-mortem AMRM](../../../research/amrm-postmortem/README.md) pour un exemple où ce type d'effet fabriquait l'avantage.
+1. **Uneven returns over time.** The years 2016 to 2019 are flat (balance of 98,219 USD at end-2019 from 100,000 USD at the start, with 2016 and 2018 negative). My gains come from 2020-2021 (+28.9% and +33.9%) and from 2023-2026. The IS/OOS closeness does not say how the strategy behaves in a trendless gold market.
+2. **Gain concentration.** My 10 largest signals represent 72% of net profit. Without them: +48,873 USD. Without the 20 largest: −42,024 USD.
+3. **Pyramiding = leverage** (see above): my results with pyramiding are not comparable to those of a constant-risk strategy.
+4. **Compounding.** Risk is in % of balance: I compare years in %, not in dollars.
+5. **One asset retained.** My tests on other markets were only conclusive on gold and, long only, on the Nasdaq; US500 and DXY lose.
+6. **Optimization**: I adjusted ATR, multiplier, DEMA and pullback; I do not yet have a sensitivity map or a walk-forward.
+7. **Synthetic ticks.** My exits mostly go through the pending stop placed on the SuperTrend line (ratcheted), so they are little exposed to the overshoot observed on other strategies. I have not, however, measured the effect of tick modelling on the pullback entry (M5 candles) and on the pyramid. See the [AMRM post-mortem](../../../research/amrm-postmortem/README.md) for an example where this kind of effect manufactured the advantage.
 
-## Prochaines étapes
+## My next steps
 
-- Relancer le test **sans pyramidage** (`InpUsePyramid=false`) et publier ce rapport comme référence.
-- Carte de sensibilité (période ATR, multiplicateur, période DEMA).
-- Walk-forward glissant.
-- Test avec commissions réalistes.
-- Relancer en ticks réels pour confirmer les résultats (en attente d'un ordinateur assez puissant).
-- Test « sans les N meilleurs trades » et bootstrap de la séquence de trades.
+- Re-run the test **without pyramiding** (`InpUsePyramid=false`) and publish that report as my reference.
+- Build a sensitivity map (ATR period, multiplier, DEMA period).
+- Run a rolling walk-forward.
+- Test with realistic commissions.
+- Re-run on real ticks to confirm the results (waiting on a powerful enough computer).
+- Run a "without the N best trades" test and a bootstrap of the trade sequence.

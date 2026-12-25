@@ -1,95 +1,97 @@
 # quant-research
 
-Recherche systématique en trading : stratégies, résultats backtestés, méthodologie de validation et limites explicites.
+Systematic trading research: strategies, backtested results, validation methodology and explicit limitations.
 
-> Systematic trading research on XAUUSD and BTCUSD (MQL5). Each strategy is published with tested parameters, in-sample/out-of-sample splits, cost breakdown and an explicit limitations section.
+> Systematic trading research on XAUUSD, BTCUSD and USTEC (MQL5). Each strategy is published with tested parameters, in-sample/out-of-sample splits, cost breakdown and an explicit limitations section.
 
-## Objectif du projet
+## Purpose of the project
 
-Ce dépôt vise à documenter des idées de trading de façon rigoureuse :
+I use this repository to document trading ideas rigorously:
 
-- hypothèse de marché claire avant l'implémentation ;
-- séparation en période d'optimisation et de validation ;
-- résultats accompagnés de leurs limites ;
-- coût du trading et qualité des données étudiés ;
-- publication des réglages testés pour permettre une lecture critique.
+- a clear market hypothesis before implementation;
+- a separation between the optimization period and the validation period;
+- results presented together with their limitations;
+- trading costs and data quality examined;
+- the tested settings published so that readers can assess them critically.
 
-## Principes de recherche
+## My research principles
 
-- Hypothèse d'abord : chaque stratégie part d'une logique de marché explicite.
-- IS / OOS : j’optimise uniquement sur la période in-sample déclarée dans chaque article, puis je lance au plus un passage out-of-sample avec les paramètres figés, sans réoptimisation. Je déclare le nombre de configurations balayées ; quand un ancien balayage n’a pas été consigné, je l’écris explicitement au lieu d’inventer un total.
-- Coûts inclus : spread, swap et conditions de test documentées.
-- Limites assumées : concentration des gains, drawdown, dépendance au régime de marché.
-- Transparence : résultats présentés tels quels, avec leurs biais et leurs frictions.
+- Hypothesis first: every strategy starts from an explicit market logic.
+- IS / OOS: I optimize only on the in-sample period declared in each article, then I run at most one out-of-sample pass with the parameters frozen, without re-optimization. I declare the number of configurations swept; when an old sweep was not recorded, I state that explicitly instead of inventing a total.
+- Costs included: spread, swap and test conditions documented.
+- Limitations accepted: concentration of gains, drawdown, dependence on the market regime.
+- Transparency: results presented as they are, with their biases and frictions.
 
-## Protocole et configurations déclarées
+## Declared protocol and configurations
 
-Pour mes études de décembre 2026, j’ai optimisé en **IS 2018-2022**, puis je n’ai lancé l’OOS qu’une seule fois, avec les paramètres figés et **sans optimisation sur l’OOS**, uniquement lorsque le gate IS était passé. Nombre de configurations balayées : **environ 2 057** pour les 100 stratégies or (aucun OOS lancé, 0 survivant), **256** pour le retest profond ADX_DMI (aucun nouvel OOS, fenêtre déjà inspectée), **256** pour le retest profond EMA_PB (aucun OOS lancé), et **320** pour la grille plateau Chandelier BTC suivie d’un passage OOS unique 2023-2026. Les anciens balayages ADX_DMI et Chandelier dont je n’avais pas consigné la taille restent signalés comme non consignés dans leurs articles.
+For my December 2026 studies, I optimized on **IS 2018-2022**, then I ran OOS only once, with the parameters frozen and **without optimization on OOS**, and only when the IS gate had been passed. Number of configurations swept: **2,057** for the 100 gold strategies (no OOS run, 0 survivors), **256** for the deep ADX_DMI retest (no new OOS, window already inspected), **256** for the deep EMA_PB retest (no OOS run), and **320** for the Chandelier BTC plateau grid followed by a single OOS pass over 2023-2026. The old ADX_DMI and Chandelier sweeps whose size I had not recorded remain flagged as unrecorded in their articles. Older articles use their own declared splits (for example IS 2016-2022 / OOS 2023-2026 in the buy-and-hold benchmark); the protocol is declared per article, not assumed to be identical across the repository.
 
-## Stratégies publiées
+## Published strategies
 
-| Famille | Stratégie | Période / instrument | Statut |
+| Family | Strategy | Period / instrument | Status |
 |---|---|---|---|
-| Trend following | [Donchian TrendFollow (XAUUSD M30)](strategies/trend/donchian/README.md) | XAUUSD, M30 | Publié |
-| Trend following | [SuperTrend + pullback (XAUUSD M30)](strategies/trend/supertrend/README.md) | XAUUSD, M30 | Publié |
-| Trend following | [ADX/DMI close-only (XAUUSD H1)](strategies/trend/adx-dmi/README.md) | XAUUSD, H1 | Publié |
-| Trend following | [ADX/DMI amélioré : filtre ER + session 0h-18h (XAUUSD H1)](strategies/trend/adx-dmi/docs/er-session-ameliore.md) | XAUUSD, H1 | Retiré de la démo (live non concluant, 23 déc. 2026) |
-| Trend following | [EMA pullback EMA_PB (XAUUSD M30)](strategies/trend/ema-pullback/README.md) | XAUUSD, M30 | Rejeté (live clean −0,047R, retiré de la démo le 23 déc. 2026) |
-| Trend following | [Chandelier Exit : breakout de clôtures, filtres ER et EMA (BTCUSD H1)](strategies/trend/chandelier-exit/README.md) | BTCUSD, H1 | Publié |
-| Analyse | [AMRM : post-mortem d'un faux avantage](research/amrm-postmortem/README.md) | XAUUSD, H1 | Publié |
-| Benchmark | [Comparaison avec l'achat-conservation de l'or](research/buy-and-hold-benchmark/README.md) | XAUUSD / or | Publié |
-| Mean reversion | [USTEC MR dip-buy (USTEC H1/M15)](strategies/mean-reversion/ustec-dip-buy/README.md) | USTEC, H1/M15 | Rejeté (IS) |
-| Breakout | [USTEC Session Range Breakout (USTEC M15)](strategies/breakout/ustec-session-range/README.md) | USTEC, M15 | Rejeté (IS, ablation) |
-| Momentum | [USTEC Last-30-Minutes Momentum (USTEC M15)](strategies/momentum/ustec-last30/README.md) | USTEC, M15 | Rejeté (IS) |
-| Trend following | [USTEC VWAP Pullback (USTEC M15)](strategies/trend/ustec-vwap-pullback/README.md) | USTEC, M15 | Rejeté (OOS) |
-| Analyse | [100 stratégies or rejetées : protocole figé, 0 survivant (XAUUSD M15/H1)](research/gold-100-strategies-rejected/README.md) | XAUUSD, M15/H1 | Rejeté (IS, 0/100) |
+| Trend following | [Donchian TrendFollow (XAUUSD M30)](strategies/trend/donchian/README.md) | XAUUSD, M30 | Published |
+| Trend following | [SuperTrend + pullback (XAUUSD M30)](strategies/trend/supertrend/README.md) | XAUUSD, M30 | Published |
+| Trend following | [ADX/DMI close-only (XAUUSD H1)](strategies/trend/adx-dmi/README.md) | XAUUSD, H1 | Rejected / removed from demo (23 Dec. 2026) |
+| Trend following | [Improved ADX/DMI: ER filter + 00:00-18:00 session (XAUUSD H1)](strategies/trend/adx-dmi/docs/er-session-ameliore.md) | XAUUSD, H1 | Removed from demo (inconclusive live results, 23 Dec. 2026) |
+| Trend following | [EMA pullback EMA_PB (XAUUSD M30)](strategies/trend/ema-pullback/README.md) | XAUUSD, M30 | Rejected (clean live −0.047R, removed from demo on 23 Dec. 2026) |
+| Trend following | [Chandelier Exit: close breakout, ER and EMA filters (BTCUSD H1)](strategies/trend/chandelier-exit/README.md) | BTCUSD, H1 | Published |
+| Analysis | [AMRM: post-mortem of a false edge](research/amrm-postmortem/README.md) | XAUUSD, H1 | Published |
+| Benchmark | [Comparison with gold buy-and-hold](research/buy-and-hold-benchmark/README.md) | XAUUSD / gold | Published |
+| Mean reversion | [USTEC MR dip-buy (USTEC H1/M15)](strategies/mean-reversion/ustec-dip-buy/README.md) | USTEC, H1/M15 | Rejected (IS) |
+| Breakout | [USTEC Session Range Breakout (USTEC M15)](strategies/breakout/ustec-session-range/README.md) | USTEC, M15 | Rejected (IS, ablation) |
+| Momentum | [USTEC Last-30-Minutes Momentum (USTEC M15)](strategies/momentum/ustec-last30/README.md) | USTEC, M15 | Rejected (IS) |
+| Trend following | [USTEC VWAP Pullback (USTEC M15)](strategies/trend/ustec-vwap-pullback/README.md) | USTEC, M15 | Rejected (OOS) |
+| Analysis | [100 rejected gold strategies: frozen protocol, 0 survivors (XAUUSD M15/H1)](research/gold-100-strategies-rejected/README.md) | XAUUSD, M15/H1 | 0/100 passed the IS gate; 25 not cleanly testable as written |
 
-## Structure du dépôt
+## Repository structure
 
 ```text
 quant-research/
 ├── README.md
 ├── strategies/
 │   ├── trend/
-│       ├── donchian/
-│       │   ├── Donchian_TrendFollow_EA.mq5
-│       │   ├── Donchian_TF_M30_tested.set
-│       │   ├── README.md
-│       │   ├── annual_pnl.svg
-│       │   └── equity.svg
-│       ├── supertrend/
-│       │   ├── SuperTrend_ER_EA_v3.mq5
-│       │   ├── SuperTrend_M30_tested.set
-│       │   ├── README.md
-│       │   ├── annual_returns.svg
-│       │   └── equity.svg
-│       ├── adx-dmi/
-│       │   ├── src/ADX_DMI_EA.mq5
-│       │   ├── ADX_DMI_XAUUSD_H1_risk0_5.set
-│       │   ├── ADX_DMI_XAUUSD_H1_risk1.set
-│       │   ├── ADX_DMI_XAUUSD_H1_risk1_5.set
-│       │   ├── ADX_DMI_XAUUSD_H1_ER_session_risk1.set
-│       │   ├── README.md
-│       │   └── docs/
-│       │       ├── validation.md
-│       │       ├── er-session-ameliore.md
-│       │       ├── equity_curve.png
-│       │       ├── yearly_returns.png
-│       │       └── yearly_returns.csv
-│       ├── chandelier-exit/
-│           ├── src/Chandelier_Exit_EA_v2.mq5
-│           ├── src/Chandelier_Exit_EA_v3.mq5
-│           ├── Chandelier_Exit_v3_BTCUSD_H1_ER_EMA300.set
-│           ├── Chandelier_Exit_BTCUSD_H1_ER.set
-│           ├── Chandelier_Exit_BTCUSD_H1_noER.set
-│           ├── README.md
-│           └── docs/
-│               ├── equity.svg
-│               ├── annual_returns.svg
-│               └── yearly_returns.csv
-│       └── ustec-vwap-pullback/
-│           ├── README.md
-│           └── annual_pnl.svg
+│   │   ├── donchian/
+│   │   │   ├── Donchian_TrendFollow_EA.mq5
+│   │   │   ├── Donchian_TF_M30_tested.set
+│   │   │   ├── README.md
+│   │   │   ├── annual_pnl.svg
+│   │   │   └── equity.svg
+│   │   ├── supertrend/
+│   │   │   ├── SuperTrend_ER_EA_v3.mq5
+│   │   │   ├── SuperTrend_M30_tested.set
+│   │   │   ├── README.md
+│   │   │   ├── annual_returns.svg
+│   │   │   └── equity.svg
+│   │   ├── adx-dmi/
+│   │   │   ├── src/ADX_DMI_EA.mq5
+│   │   │   ├── ADX_DMI_XAUUSD_H1_risk0_5.set
+│   │   │   ├── ADX_DMI_XAUUSD_H1_risk1.set
+│   │   │   ├── ADX_DMI_XAUUSD_H1_risk1_5.set
+│   │   │   ├── ADX_DMI_XAUUSD_H1_ER_session_risk1.set
+│   │   │   ├── README.md
+│   │   │   └── docs/
+│   │   │       ├── validation.md
+│   │   │       ├── er-session-ameliore.md
+│   │   │       ├── equity_curve.png
+│   │   │       ├── yearly_returns.png
+│   │   │       └── yearly_returns.csv
+│   │   ├── ema-pullback/
+│   │   │   └── README.md
+│   │   ├── chandelier-exit/
+│   │   │   ├── src/Chandelier_Exit_EA_v2.mq5
+│   │   │   ├── src/Chandelier_Exit_EA_v3.mq5
+│   │   │   ├── Chandelier_Exit_v3_BTCUSD_H1_ER_EMA300.set
+│   │   │   ├── Chandelier_Exit_BTCUSD_H1_ER.set
+│   │   │   ├── Chandelier_Exit_BTCUSD_H1_noER.set
+│   │   │   ├── README.md
+│   │   │   └── docs/
+│   │   │       ├── equity.svg
+│   │   │       ├── annual_returns.svg
+│   │   │       └── yearly_returns.csv
+│   │   └── ustec-vwap-pullback/
+│   │       ├── README.md
+│   │       └── annual_pnl.svg
 │   ├── mean-reversion/
 │   │   └── ustec-dip-buy/
 │   │       ├── README.md
@@ -121,19 +123,19 @@ quant-research/
         └── scripts/
 ```
 
-## Comment lire les résultats
+## How to read my results
 
-- Les résultats sont des backtests, pas des garanties de performance futures.
-- L'objectif n'est pas de "prouver" une stratégie, mais d'identifier des idées intéressantes et leurs failings.
-- Les meilleurs résultats peuvent être le produit de données, règles de sortie ou filtres qui ne se maintiennent pas hors échantillon.
-- Les analyses incluent des coûts et des limites ; il faut toujours relire le README de la stratégie concernée avant d'en conclure quoi que ce soit.
+- The results are backtests, not guarantees of future performance.
+- My objective is not to “prove” a strategy, but to identify interesting ideas and their failings.
+- The best results may be the product of data, exit rules or filters that do not hold up out of sample.
+- My analyses include costs and limitations; always reread the README of the strategy concerned before drawing any conclusion from it.
 
-## Auteur
+## Author
 
-Je suis Wayne, étudiant en trading systématique, avec un intérêt particulier pour la recherche quantitative sur les marchés financiers et les méthodes de validation robustes.
+I am Wayne, a student of systematic trading, with a particular interest in quantitative research on financial markets and robust validation methods.
 
-Outils principaux : MQL5, Python, C++ (apprentissage continu).
+My main tools: MQL5, Python, C++ (continuous learning).
 
-## À retenir
+## What to take away
 
-Ce dépôt ne cherche pas à vendre un signal miracle. Il documente des idées de recherche, leurs conditions de test, et les limites qui les affectent.
+I do not use this repository to sell a miracle signal. I document research ideas, their test conditions, and the limitations that affect them.

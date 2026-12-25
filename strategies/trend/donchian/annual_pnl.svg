@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 268" font-family="Arial" font-size="11"><rect width="100%" height="100%" fill="#fff"/>
-<text x="60" y="14" font-weight="bold">P&amp;L net par année (USD)</text>
+<text x="60" y="14" font-weight="bold">Net P&amp;L by year (USD)</text>
 <line x1="60" x2="705" y1="140" y2="140" stroke="#888"/>
 <rect x="66" y="88" width="47" height="52" fill="#2e7d32"/>
 <text x="89" y="84" text-anchor="middle">19k</text>

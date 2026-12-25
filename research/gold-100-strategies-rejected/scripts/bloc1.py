@@ -1,35 +1,35 @@
 #!/usr/bin/env python3
-"""Bloc 1/4 : strategies 1-25 de la liste Claude (100 strategies or), IS 2018-2022.
+"""Block 1/4: strategies 1-25 from Claude's list (100 gold strategies), IS 2018-2022.
 
-Donnees : HistData XAUUSD M1 bid, timestamps GMT-5 sans DST -> UTC (+5h)
--> heure serveur IC approximee Europe/Berlin (GMT+2/+3). Resample M15/H1
-aligne sur l'heure serveur (bins depuis minuit Berlin). D1 = jour calendaire
-Berlin (open premiere barre, close derniere barre du jour).
-Volume HistData = 0 sur 100% des lignes 2018-2022 : RVOL impossible.
-Cross-asset intraday 2018-2022 : Yahoo chart API 1h renvoie HTTP 422 sur
-2018-2022 (DX-Y.NYB, ZN=F, SI=F, ES=F, EURUSD=X, USDCNH=X, ^GSPC ; ^DXY 404),
-Dukascopy datafeed 503, Stooq bloque (page anti-bot). Seul le daily Yahoo
-repond : insuffisant pour des regles intraday, aucun proxy silencieux.
-=> specs cross-asset / RVOL declarees non testables, avec ablation
-or-seul / sans-RVOL quand elle garde un sens (etiquettee, pas la spec).
+Data: HistData XAUUSD M1 bid, timestamps GMT-5 without DST -> UTC (+5h)
+-> approximate IC server time Europe/Berlin (GMT+2/+3). M15/H1 resample
+aligned to server time (bins from Berlin midnight). D1 = Berlin calendar day
+(open of first bar, close of last bar of the day).
+HistData volume = 0 on 100% of 2018-2022 rows: RVOL impossible.
+Cross-asset intraday 2018-2022: Yahoo chart API 1h returns HTTP 422 for
+2018-2022 (DX-Y.NYB, ZN=F, SI=F, ES=F, EURUSD=X, USDCNH=X, ^GSPC; ^DXY 404),
+Dukascopy datafeed 503, Stooq blocked (anti-bot page). Only Yahoo daily
+responds: insufficient for intraday rules, no silent proxy.
+=> cross-asset / RVOL specs declared not testable, with gold-only /
+no-RVOL ablation when it still makes sense (labelled, not the spec).
 
-Conventions Claude : signal a la cloture, entree open suivante, SL/TP
-evalues sur cloture (sortie au prix de cloture declencheur), stop
-catastrophe dur a 3A (A = ATR14 de l'UT du signal, a la barre signal ;
-sortie au niveau, ou a l'open si gap au-dela), flat 23:30 serveur sauf
-mention contraire (n8 nuit autorisee, swap non compte faute de donnees),
-1 position, 1 trade/jour sauf mention (n9 : 2 max), couts 0,22 $/oz
-aller-retour deduits en R (0,22 / distance de risque initiale).
-Sorties sur signal (retour bande, score, etc.) : open de la barre suivante.
-Sortie horaire T : open de la premiere barre commencant >= T.
-Annonces : approximation declaree, jours ouvres 15:30 serveur = creneau
-annonce US 08:30 NY (n1, n19, n20) ; exclusions calendrier impossibles
-(n5 annonce 10:00 NY non exclue, etiquete). Filtre N non applicable
-faute de calendrier (n2 non testable de toute facon).
-A(H1) quand le signal est M15/horaire : ATR de la derniere barre H1 close.
-Grilles declarees 2-3 parametres, choix plateau = moyenne des voisins
-(1 pas dans 1 parametre) maximale, pas le pic. Ablation filtre comptee.
-Gate : >=100/an, plateau >= +0,10R, t >= 2,5, tous voisins > 0.
+Claude conventions: signal at the close, entry at next open, SL/TP
+evaluated on close (exit at the triggering close price), hard
+catastrophe stop at 3A (A = ATR14 of the signal timeframe, at the signal bar;
+exit at the level, or at the open if gapped beyond), flat 23:30 server unless
+stated otherwise (n8 overnight allowed, swap not counted for lack of data),
+1 position, 1 trade/day unless stated (n9: max 2), costs 0.22 $/oz
+round trip deducted in R (0.22 / initial risk distance).
+Signal exits (band re-entry, score, etc.): open of the next bar.
+Timed exit T: open of the first bar starting >= T.
+Announcements: declared approximation, weekdays 15:30 server = US
+08:30 NY announcement slot (n1, n19, n20); calendar exclusions impossible
+(n5 10:00 NY announcement not excluded, labelled). N filter not applicable
+for lack of a calendar (n2 not testable anyway).
+A(H1) when the signal is M15/hourly: ATR of the last closed H1 bar.
+Declared grids of 2-3 parameters, plateau choice = maximum mean of
+neighbours (1 step in 1 parameter), not the peak. Filter ablation counted.
+Gate: >=100/yr, plateau >= +0.10R, t >= 2.5, all neighbours > 0.
 """
 import zipfile, json, os, itertools, math
 import numpy as np, pandas as pd
@@ -39,7 +39,7 @@ DATA = os.path.join(BASE, "..", "orderblock-xau-m30-23-dec", "donnees-is")
 COST = 0.22
 YEARS = 5.0
 
-# ---------------- donnees ----------------
+# ---------------- data ----------------
 def load():
     frames = []
     for y in range(2018, 2023):
@@ -49,8 +49,8 @@ def load():
                                       names=["ts", "o", "h", "l", "c", "v"]))
     df = pd.concat(frames, ignore_index=True)
     df["ts"] = pd.to_datetime(df["ts"], format="%Y%m%d %H%M%S")
-    df["srv"] = (df["ts"].dt.tz_localize("Etc/GMT+5")   # GMT-5 sans DST
-                 .dt.tz_convert("Europe/Berlin"))       # serveur IC approx
+    df["srv"] = (df["ts"].dt.tz_localize("Etc/GMT+5")   # GMT-5 without DST
+                 .dt.tz_convert("Europe/Berlin"))       # approx. IC server
     return df.set_index("srv").sort_index()
 
 def resample(m1, rule):
@@ -78,12 +78,12 @@ class TF:
         return self.lookup.get((date, hm))
     def open_at(self, date, hm):
         i = self.bar(date, hm); return None if i is None else self.o[i]
-    def close_at(self, date, hm):  # cloture a l'instant hm = close barre hm-minutes
+    def close_at(self, date, hm):  # close at time hm = close of bar hm-minutes
         i = self.bar(date, hm - self.minutes); return None if i is None else self.c[i]
-    def sig_at(self, date, hm):    # indice barre dont la cloture est hm
+    def sig_at(self, date, hm):    # index of bar whose close is hm
         return self.bar(date, hm - self.minutes)
     def atr_closed_h1(self, date, hm):
-        # derniere barre H1 close avant hm (hm multiple de 60 suppose ou non)
+        # last closed H1 bar before hm (hm multiple of 60 or not)
         start = (hm // 60) * 60 - 60
         i = H1T.bar(date, start)
         return None if i is None else H1T.atr[i]
@@ -92,7 +92,7 @@ M15T, H1T = TF(M15, 15), TF(H1, 60)
 DATES = sorted(set(M15T.date))
 WEEKDAYS = [d for d in DATES if d.weekday() < 5]
 
-# D1 calendaire Berlin
+# Berlin calendar D1
 _d = H1.copy(); _d["date"] = [t.date() for t in _d.index]
 D1 = _d.groupby("date").agg(o=("o","first"), h=("h","max"), l=("l","min"), c=("c","last"))
 _pc = D1["c"].shift(1)
@@ -106,12 +106,12 @@ PREV_DATE = {D1_DATES[i]: D1_DATES[i-1] for i in range(1, len(D1_DATES))}
 def ts_of(date, hm):
     return pd.Timestamp(date) + pd.Timedelta(minutes=int(hm))
 
-# ---------------- moteur ----------------
+# ---------------- engine ----------------
 def simulate(tf, cands, max_per_day=1, flat=True):
     """cands: dicts sig, dir, A, sl_mult|sl_price, tp_r|tp_price,
-    exit_hm (heure serveur jour d'entree) | exit_ts, max_bars,
-    exit_level (retour: long sort si close<level, short si close>level),
-    exit_flag (array bool evalue en cloture -> sortie open suivante)."""
+    exit_hm (server time on entry day) | exit_ts, max_bars,
+    exit_level (re-entry: long exits if close<level, short if close>level),
+    exit_flag (bool array evaluated on close -> exit at next open)."""
     cands = sorted(cands, key=lambda x: x["sig"])
     trades, busy_until, per_day = [], -1, {}
     for cd in cands:
@@ -130,7 +130,7 @@ def simulate(tf, cands, max_per_day=1, flat=True):
             risk = d * (entry - cd["sl_price"])
         else:
             risk = cd["sl_mult"] * A
-        if risk < 0.15 * A:   # stop du mauvais cote / trop serre : pas de trade
+        if risk < 0.15 * A:   # stop on wrong side / too tight: no trade
             continue
         sl = entry - d * risk
         tp = cd.get("tp_price")
@@ -153,12 +153,12 @@ def simulate(tf, cands, max_per_day=1, flat=True):
                 px, xi = tf.o[j], j; break
             if max_bars is not None and j - ei >= max_bars:
                 px, xi = tf.o[j], j; break
-            # stop catastrophe dur intrabarre
+            # hard intrabar catastrophe stop
             if d > 0 and tf.l[j] <= cata:
                 px, xi = (tf.o[j] if tf.o[j] < cata else cata), j; break
             if d < 0 and tf.h[j] >= cata:
                 px, xi = (tf.o[j] if tf.o[j] > cata else cata), j; break
-            # SL/TP sur cloture
+            # SL/TP on close
             if d > 0 and tf.c[j] <= sl: px, xi = tf.c[j], j; break
             if d < 0 and tf.c[j] >= sl: px, xi = tf.c[j], j; break
             if tp is not None and d > 0 and tf.c[j] >= tp: px, xi = tf.c[j], j; break
@@ -197,7 +197,7 @@ def annees(trades):
     return out
 
 def run_grid(tf, gen, grid, max_per_day=1, flat=True):
-    """gen(params)->cands. Retourne (resultats par config, choix plateau)."""
+    """gen(params)->cands. Returns (results per config, plateau choice)."""
     keys = list(grid)
     combos = [dict(zip(keys, v)) for v in itertools.product(*[grid[k] for k in keys])]
     res = []
@@ -242,7 +242,7 @@ def gate(plateau):
                 and plateau["exp"] >= 0.10 and plateau["t"] is not None and plateau["t"] >= 2.5
                 and plateau["voisins_min"] > 0)
 
-# helpers series
+# series helpers
 def slot_series(fn, dates=WEEKDAYS):
     vals = [fn(d) for d in dates]
     return dates, pd.Series(vals, index=dates, dtype=float)
@@ -250,8 +250,8 @@ def slot_series(fn, dates=WEEKDAYS):
 def rolling_prev(s, win, func):
     return getattr(s.shift(1).rolling(win, min_periods=max(5, win//2)), func)()
 
-# ---------------- generateurs 1-25 ----------------
-def g1(p):  # momentum annonce 15:30 (approx jours ouvres)
+# ---------------- generators 1-25 ----------------
+def g1(p):  # announcement momentum 15:30 (weekday approx.)
     dates, mv = slot_series(lambda d: (M15T.close_at(d, 945) - M15T.open_at(d, 930))
                             if M15T.close_at(d, 945) is not None and M15T.open_at(d, 930) is not None else np.nan)
     med = rolling_prev(mv.abs(), 20, "median")
@@ -265,7 +265,7 @@ def g1(p):  # momentum annonce 15:30 (approx jours ouvres)
                         sl_mult=p["sl"], tp_r=p["tp"], exit_hm=18*60))
     return out
 
-def g2_abl(p):  # or seul : z du r 15:15->15:45
+def g2_abl(p):  # gold only: z of r 15:15->15:45
     dates, mv = slot_series(lambda d: (M15T.close_at(d, 945) - M15T.open_at(d, 915))
                             if M15T.close_at(d, 945) is not None and M15T.open_at(d, 915) is not None else np.nan)
     mu, sd = rolling_prev(mv, 20, "mean"), rolling_prev(mv, 20, "std")
@@ -276,7 +276,7 @@ def g2_abl(p):  # or seul : z du r 15:15->15:45
         z = (mv[d] - mu[d]) / sd[d]
         if abs(z) <= p["z"]:
             continue
-        sig = M15T.sig_at(d, 960)  # entree 16:00 (spec 15:50, barre M15 suivante)
+        sig = M15T.sig_at(d, 960)  # entry 16:00 (spec 15:50, next M15 bar)
         if sig is None: continue
         out.append(dict(sig=sig, dir=int(np.sign(mv[d])), A=M15T.atr[sig],
                         sl_mult=p["sl"], exit_hm=19*60))
@@ -317,7 +317,7 @@ def g5(p):
         if o is None or c is None or sig0 is None: continue
         move = c - o
         if abs(move) <= p["thr"] * M15T.atr[sig0]: continue
-        if p.get("ablation"):  # sans confirmation 17:00, fade des 16:45
+        if p.get("ablation"):  # without 17:00 confirmation, fade from 16:45
             out.append(dict(sig=sig0, dir=-int(np.sign(move)), A=M15T.atr[sig0],
                             sl_mult=p["sl"], tp_r=1.5, exit_hm=18*60+30)); continue
         b = M15T.bar(d, 17*60)
@@ -329,7 +329,7 @@ def g5(p):
 
 def g6(p):
     checks = list(range(600, 21*60+1, 30))
-    # deviation |C(t)-open jour| par date et creneau ; open jour = open 01:00
+    # deviation |C(t)-day open| by date and slot; day open = 01:00 open
     dev = {}
     for d in DATES:
         od = M15T.open_at(d, 60)
@@ -353,7 +353,7 @@ def g6(p):
             level = od + np.sign(c - od) * b
             out.append(dict(sig=sig, dir=int(np.sign(c - od)), A=M15T.atr[sig],
                             sl_mult=p["sl"], exit_hm=23*60, exit_level=level))
-            break  # premier franchissement du jour (1 trade/jour)
+            break  # first crossing of the day (1 trade/day)
     return out
 
 def g8(p):
@@ -366,7 +366,7 @@ def g8(p):
     out = []
     for i in range(max(horizons) + 1, len(c) - 1):
         if abs(score[i]) < 3 or score[i-1] == score[i]: continue
-        if not (600 <= H1T.hm[i] + 60 <= 20*60): continue  # entree 10:00-20:00
+        if not (600 <= H1T.hm[i] + 60 <= 20*60): continue  # entry 10:00-20:00
         d = int(np.sign(score[i]))
         flag = (score < 0) if d > 0 else (score > 0)
         out.append(dict(sig=i, dir=d, A=H1T.atr[i], sl_mult=p["sl"],
@@ -386,14 +386,14 @@ def g9(p):
         if rng <= 0: continue
         pos = (prev["c"] - prev["l"]) / rng
         if not p.get("ablation") and not (pos >= 0.75 if move > 0 else pos <= 0.25): continue
-        # derniere heure de D-1 : barre H1 22:00
+        # last hour of D-1: 22:00 H1 bar
         lb = H1T.bar(pd_, 22*60)
         if lb is None: continue
         last_move = H1T.c[lb] - H1T.o[lb]
         for hm in (600, 945):
             px = M15T.open_at(d, hm)
             if px is None: continue
-            # retracement >=50% de la derniere heure depuis la cloture D-1
+            # retracement >=50% of last hour from D-1 close
             if np.sign(move) * (px - prev["c"]) < -0.5 * abs(last_move): continue
             sig = M15T.sig_at(d, hm); A = M15T.atr_closed_h1(d, hm)
             if sig is None or A is None: continue
@@ -424,7 +424,7 @@ def g11(p):
                 break
     return out
 
-def g12_abl(p):  # ORB COMEX sans RVOL
+def g12_abl(p):  # ORB COMEX without RVOL
     out = []
     for d in WEEKDAYS:
         bars = [M15T.bar(d, 915), M15T.bar(d, 930)]
@@ -453,7 +453,7 @@ def g13(p):
         out.append(dict(sig=sig, dir=1, A=M15T.atr[sig], sl_mult=p["sl"], exit_hm=540))
     return out
 
-def g14_abl(p):  # or > ouverture seul, achat 09:00
+def g14_abl(p):  # gold > open only, buy 09:00
     out = []
     for d in WEEKDAYS:
         od, px = M15T.open_at(d, 60), M15T.open_at(d, 540)
@@ -470,17 +470,17 @@ def _z_r(tf, bars, win):
     sd = s.shift(1).rolling(win, min_periods=win//2).std().values
     return r, (r - mu) / sd
 
-def g15_abl(p):  # or seul r8 H1 z>seuil
+def g15_abl(p):  # gold only r8 H1 z>threshold
     r, z = _z_r(H1T, 8, 480)
     out = []
     for i in range(300, len(H1T.c)-1):
         if not np.isfinite(z[i]) or abs(z[i]) <= p["z"]: continue
-        if z[i-1] * np.sign(z[i]) > p["z"]: continue  # premier franchissement
+        if z[i-1] * np.sign(z[i]) > p["z"]: continue  # first crossing
         out.append(dict(sig=i, dir=int(np.sign(r[i])), A=H1T.atr[i],
                         sl_mult=p["sl"], max_bars=12))
     return out
 
-def g18_abl(p):  # or seul : chute 2h z<seuil puis premiere cloture haussiere
+def g18_abl(p):  # gold only: 2h drop z<threshold then first bullish close
     r, z = _z_r(M15T, 8, 1920)
     out = []
     i = 1000
@@ -517,7 +517,7 @@ def g19(p):
                 break
     return out
 
-def g20_abl(p):  # or seul : fade mouvement 30min >seuil apres 15:30, entree +30min
+def g20_abl(p):  # gold only: fade 30min move >threshold after 15:30, entry +30min
     out = []
     for d in WEEKDAYS:
         for hm in (930, 945, 960):
@@ -526,7 +526,7 @@ def g20_abl(p):  # or seul : fade mouvement 30min >seuil apres 15:30, entree +30
             if o is None or c is None or sig0 is None: continue
             move = c - o
             if abs(move) <= p["thr"] * M15T.atr[sig0]: continue
-            sig = M15T.sig_at(d, hm+60)  # fade a +30min apres la fin du mouvement
+            sig = M15T.sig_at(d, hm+60)  # fade at +30min after move end
             if sig is None: continue
             out.append(dict(sig=sig, dir=-int(np.sign(move)), A=M15T.atr[sig],
                             sl_mult=p["sl"], tp_price=o + 0.5*move))
@@ -552,7 +552,7 @@ def g21(p):
                             exit_ts=(ts_of(d, hm) + pd.Timedelta(hours=4)).tz_localize("Europe/Berlin")))
     return out
 
-def g22_abl(p):  # efficacite sans RVOL
+def g22_abl(p):  # efficiency without RVOL
     c = M15T.c; out = []
     for i in range(100, len(c)-1):
         if not (600 <= M15T.hm[i] <= 20*60): continue
@@ -564,7 +564,7 @@ def g22_abl(p):  # efficacite sans RVOL
                         sl_mult=p["sl"], max_bars=8))
     return out
 
-def g23_abl(p):  # CLV cumule sans RVOL
+def g23_abl(p):  # cumulative CLV without RVOL
     h, l, c = H1T.h, H1T.l, H1T.c
     clv = np.where(h > l, (2*c - h - l) / np.where(h > l, h - l, 1), 0.0)
     out = []
@@ -576,7 +576,7 @@ def g23_abl(p):  # CLV cumule sans RVOL
                         sl_mult=p["sl"], max_bars=8))
     return out
 
-def g24_abl(p):  # barre climax sans RVOL, hors creneau annonce approx 15:00-16:00
+def g24_abl(p):  # climax bar without RVOL, outside approx. announcement slot 15:00-16:00
     out = []
     for i in range(100, len(M15T.c)-1):
         if M15T.date[i].weekday() < 5 and 900 <= M15T.hm[i] < 960: continue
@@ -611,91 +611,91 @@ def g25(p):
                             sl_mult=p["sl"], tp_price=M15T.o[b] + 0.5*move, max_bars=4))
     return out
 
-# ---------------- registre ----------------
-# n, nom, etiquette, E predite (centrale, [bas, haut]), tf, gen, grille, spec, ablation(desc, gen, params) | None, limites, max_per_day, flat
-NT_X = "cross-asset intraday 2018-2022 non propre : Yahoo 1h HTTP 422 (daily seul), Dukascopy 503, Stooq anti-bot"
-NT_V = "RVOL impossible : volume HistData XAUUSD = 0 sur 100% des lignes 2018-2022"
+# ---------------- registry ----------------
+# n, name, label, E predicted (central, [low, high]), tf, gen, grid, spec, ablation(desc, gen, params) | None, limitations, max_per_day, flat
+NT_X = "intraday cross-asset 2018-2022 not clean: Yahoo 1h HTTP 422 (daily only), Dukascopy 503, Stooq anti-bot"
+NT_V = "RVOL impossible: HistData XAUUSD volume = 0 on 100% of 2018-2022 rows"
 REG = [
- (1,"Momentum d'annonce 08:30 NY","PLAUSIBLE",0.08,(-0.04,0.18),M15T,g1,
+ (1,"08:30 NY announcement momentum","PLAUSIBLE",0.08,(-0.04,0.18),M15T,g1,
   {"k":[1.0,1.5,2.0],"sl":[0.9,1.2,1.5],"tp":[2.0,2.5,3.0]},{"k":1.5,"sl":1.2,"tp":2.5},
-  ("sans seuil (k=0, tous jours ouvres)",g1,{"k":0.0,"sl":1.2,"tp":2.5}),
-  "approximation declaree : tous jours ouvres 15:30 = creneau annonce, pas de calendrier historique ; le seuil fait la selection",1,True),
- (2,"Ouverture COMEX confirmee par le dollar","PLAUSIBLE",0.07,(-0.04,0.16),M15T,None,
+  ("without threshold (k=0, all weekdays)",g1,{"k":0.0,"sl":1.2,"tp":2.5}),
+  "declared approximation: all weekdays 15:30 = announcement slot, no historical calendar; the threshold does the selection",1,True),
+ (2,"COMEX open confirmed by the dollar","PLAUSIBLE",0.07,(-0.04,0.16),M15T,None,
   {"z":[0.75,1.0,1.25],"sl":[1.2,1.5,1.8]},{"z":1.0,"sl":1.5},
-  ("ablation or seul (sans DXY, sans filtre N)",g2_abl,{"z":1.0,"sl":1.5}),NT_X,1,True),
- (3,"Momentum matinee vers fin de seance COMEX","PLAUSIBLE",0.06,(-0.03,0.14),M15T,g3,
+  ("gold-only ablation (without DXY, without N filter)",g2_abl,{"z":1.0,"sl":1.5}),NT_X,1,True),
+ (3,"Morning momentum into COMEX session end","PLAUSIBLE",0.06,(-0.03,0.14),M15T,g3,
   {"thr":[0.35,0.5,0.65],"sl":[0.8,1.0,1.2]},{"thr":0.5,"sl":1.0},None,
-  "A(H1) derniere barre close ; ATR journalier de D-1",1,True),
- (4,"Demande asiatique sur tendance journaliere","PLAUSIBLE",0.07,(-0.02,0.15),M15T,g4,
+  "A(H1) last closed bar; daily ATR from D-1",1,True),
+ (4,"Asian demand on daily trend","PLAUSIBLE",0.07,(-0.02,0.15),M15T,g4,
   {"sl":[1.5,2.0,2.5],"exit":[8,9,10]},{"sl":2.0,"exit":9},
-  ("sans filtre ATR D1 < q90",g4,{"sl":2.0,"exit":9,"ablation":1}),
-  "tendance/ATR sur D1 calendaire Berlin, valeurs D-1 ; q90 roulant 250j",1,True),
- (5,"Fenetre du fix PM de Londres","PLAUSIBLE",0.05,(-0.05,0.14),M15T,g5,
+  ("without ATR D1 < q90 filter",g4,{"sl":2.0,"exit":9,"ablation":1}),
+  "trend/ATR on Berlin calendar D1, D-1 values; rolling 250d q90",1,True),
+ (5,"London PM fix window","PLAUSIBLE",0.05,(-0.05,0.14),M15T,g5,
   {"thr":[0.9,1.2,1.5],"sl":[1.2,1.5,1.8]},{"thr":1.2,"sl":1.5},
-  ("sans confirmation barre 17:00",g5,{"thr":1.2,"sl":1.5,"ablation":1}),
-  "exclusion jours annonce 10:00 NY impossible sans calendrier : non appliquee, etiquete",1,True),
- (6,"Momentum intraday a bande de bruit","PLAUSIBLE",0.06,(-0.03,0.14),M15T,g6,
+  ("without 17:00 bar confirmation",g5,{"thr":1.2,"sl":1.5,"ablation":1}),
+  "exclusion of 10:00 NY announcement days impossible without a calendar: not applied, labelled",1,True),
+ (6,"Intraday noise-band momentum","PLAUSIBLE",0.06,(-0.03,0.14),M15T,g6,
   {"look":[10,14,20],"sl":[1.2,1.5,1.8]},{"look":14,"sl":1.5},None,
-  "ouverture du jour = open 01:00 serveur ; bande figee a l'entree pour la sortie retour ; premier franchissement/jour",1,True),
- (7,"Retard de l'or sur les taux","PLAUSIBLE",0.05,(-0.05,0.14),M15T,None,
-  None,None,None,NT_X+" ; residu vs ZN = coeur de la spec, pas d'ablation or-seul sensee",1,True),
- (8,"Tendance multi-horizon a taille par volatilite","PLAUSIBLE",0.08,(-0.03,0.17),H1T,g8,
+  "day open = 01:00 server open; band frozen at entry for the re-entry exit; first crossing/day",1,True),
+ (7,"Gold lagging rates","PLAUSIBLE",0.05,(-0.05,0.14),M15T,None,
+  None,None,None,NT_X+"; residual vs ZN = core of the spec, no sensible gold-only ablation",1,True),
+ (8,"Multi-horizon trend with volatility sizing","PLAUSIBLE",0.08,(-0.03,0.17),H1T,g8,
   {"hor":["court","spec","long"],"sl":[2.0,2.5,3.0]},{"hor":"spec","sl":2.5},
-  ("flat 23:30 au lieu de nuit autorisee",g8,{"hor":"spec","sl":2.5,"ablation":1}),
-  "nuit autorisee selon spec, swap non compte (pas de donnees) ; taille par vol sans effet en R ; entree au premier passage a +/-3",1,False),
- (9,"Flux persistant apres jour extreme","PLAUSIBLE",0.05,(-0.05,0.14),M15T,g9,
+  ("flat 23:30 instead of overnight allowed",g8,{"hor":"spec","sl":2.5,"ablation":1}),
+  "overnight allowed per spec, swap not counted (no data); vol sizing has no effect in R; entry at first touch of +/-3",1,False),
+ (9,"Persistent flow after extreme day","PLAUSIBLE",0.05,(-0.05,0.14),M15T,g9,
   {"thr":[0.8,1.0,1.2],"sl":[1.2,1.5,1.8]},{"thr":1.0,"sl":1.5},
-  ("sans filtre quart extreme",g9,{"thr":1.0,"sl":1.5,"ablation":1}),
-  "derniere heure D-1 = barre H1 22:00 ; retracement mesure depuis cloture D-1 ; 2 trades max selon spec",2,True),
- (10,"Argent en eclaireur","PLAUSIBLE",0.03,(-0.06,0.12),M15T,None,
-  None,None,None,NT_X+" (XAG intraday) ; signal = argent, pas d'ablation or-seul sensee",1,True),
- (11,"Cassure apres compression asiatique","INCERTAIN",0.04,(-0.06,0.12),M15T,g11,
+  ("without extreme-quartile filter",g9,{"thr":1.0,"sl":1.5,"ablation":1}),
+  "last hour of D-1 = 22:00 H1 bar; retracement measured from D-1 close; max 2 trades per spec",2,True),
+ (10,"Silver as scout","PLAUSIBLE",0.03,(-0.06,0.12),M15T,None,
+  None,None,None,NT_X+" (intraday XAG); signal = silver, no sensible gold-only ablation",1,True),
+ (11,"Breakout after Asian compression","UNCERTAIN",0.04,(-0.06,0.12),M15T,g11,
   {"q":[0.2,0.3,0.4],"tp":[1.5,2.0,2.5]},{"q":0.3,"tp":2.0},
-  ("sans filtre compression",g11,{"q":0.3,"tp":2.0,"ablation":1}),
-  "quantile roulant 60j des largeurs passees",1,True),
- (12,"ORB COMEX a RVOL eleve","INCERTAIN",0.04,(-0.06,0.12),M15T,None,
+  ("without compression filter",g11,{"q":0.3,"tp":2.0,"ablation":1}),
+  "rolling 60d quantile of past widths",1,True),
+ (12,"High-RVOL COMEX ORB","UNCERTAIN",0.04,(-0.06,0.12),M15T,None,
   {"deadline":[17,18,19],"buf":[0.0,0.1,0.2]},{"deadline":18,"buf":0.0},
-  ("ablation ORB sans RVOL (cassure avant 18:00)",g12_abl,{"deadline":18,"buf":0.0}),NT_V,1,True),
- (13,"Derive du fix AM de Shanghai","INCERTAIN",0.04,(-0.05,0.11),M15T,g13,
+  ("ORB ablation without RVOL (breakout before 18:00)",g12_abl,{"deadline":18,"buf":0.0}),NT_V,1,True),
+ (13,"Shanghai AM fix drift","UNCERTAIN",0.04,(-0.05,0.11),M15T,g13,
   {"thr":[0.75,1.0,1.25],"sl":[1.2,1.5,1.8]},{"thr":1.0,"sl":1.5},None,
-  "heures serveur telles qu'ecrites (pas de conversion Shanghai)",1,True),
- (14,"Yuan offshore et demande chinoise","INCERTAIN",0.02,(-0.07,0.10),M15T,None,
+  "server times as written (no Shanghai conversion)",1,True),
+ (14,"Offshore yuan and Chinese demand","UNCERTAIN",0.02,(-0.07,0.10),M15T,None,
   {"sl":[1.2,1.5,1.8],"exit":[11,12,13]},{"sl":1.5,"exit":12},
-  ("ablation or > ouverture seul",g14_abl,{"sl":1.5,"exit":12}),NT_X+" (USDCNH intraday)",1,True),
- (15,"Divergence dollar en tendance","INCERTAIN",0.03,(-0.06,0.11),H1T,None,
+  ("ablation: gold > open only",g14_abl,{"sl":1.5,"exit":12}),NT_X+" (USDCNH intraday)",1,True),
+ (15,"Dollar divergence in trend","UNCERTAIN",0.03,(-0.06,0.11),H1T,None,
   {"z":[0.75,1.0,1.25],"sl":[1.5,2.0,2.5]},{"z":1.0,"sl":2.0},
-  ("ablation or seul r8 H1 z>1",g15_abl,{"z":1.0,"sl":2.0}),NT_X,1,True),
- (16,"Panier dollar synchrone","INCERTAIN",0.02,(-0.07,0.10),M15T,None,
-  None,None,None,NT_X+" (EURUSD/AUDUSD/USDJPY M15) ; signal = panier FX, pas d'ablation sensee",1,True),
- (17,"Stress actions","INCERTAIN",0.02,(-0.08,0.11),M15T,None,
-  None,None,None,NT_X+" (US500/USTEC intraday) ; declencheur = actions, pas d'ablation sensee",1,True),
- (18,"Liquidation forcee puis reprise","INCERTAIN",0.03,(-0.08,0.12),M15T,None,
+  ("gold-only ablation r8 H1 z>1",g15_abl,{"z":1.0,"sl":2.0}),NT_X,1,True),
+ (16,"Synchronous dollar basket","UNCERTAIN",0.02,(-0.07,0.10),M15T,None,
+  None,None,None,NT_X+" (EURUSD/AUDUSD/USDJPY M15); signal = FX basket, no sensible ablation",1,True),
+ (17,"Equity stress","UNCERTAIN",0.02,(-0.08,0.11),M15T,None,
+  None,None,None,NT_X+" (intraday US500/USTEC); trigger = equities, no sensible ablation",1,True),
+ (18,"Forced liquidation then recovery","UNCERTAIN",0.03,(-0.08,0.12),M15T,None,
   {"z":[-1.25,-1.5,-1.75],"tp":[1.25,1.5,1.75]},{"z":-1.5,"tp":1.5},
-  ("ablation or seul (chute 2h puis cloture haussiere)",g18_abl,{"z":-1.5,"tp":1.5}),NT_X+" (US500 intraday)",1,True),
- (19,"Continuation apres consolidation post-annonce","INCERTAIN",0.04,(-0.06,0.12),M15T,g19,
+  ("gold-only ablation (2h drop then bullish close)",g18_abl,{"z":-1.5,"tp":1.5}),NT_X+" (intraday US500)",1,True),
+ (19,"Continuation after post-announcement consolidation","UNCERTAIN",0.04,(-0.06,0.12),M15T,g19,
   {"imp":[1.5,2.0,2.5],"ratio":[0.4,0.5,0.6]},{"imp":2.0,"ratio":0.5},
-  ("sans filtre consolidation",g19,{"imp":2.0,"ratio":0.5,"ablation":1}),
-  "approximation declaree : impulsion = barre 15:30 jours ouvres ; cassure 8 barres apres consolidation ; FREQUENCE EFFONDREE telle qu ecrite : 111 impulsions >2A, 3 consolidations <50%, 1 trade en 5 ans (N~100 annonce irrealiste)",1,True),
- (20,"Surreaction d'annonce sans relais dollar","INCERTAIN",0.03,(-0.08,0.12),M15T,None,
+  ("without consolidation filter",g19,{"imp":2.0,"ratio":0.5,"ablation":1}),
+  "declared approximation: impulse = 15:30 bar on weekdays; breakout 8 bars after consolidation; FREQUENCY COLLAPSED as written: 111 impulses >2A, 3 consolidations <50%, 1 trade in 5 years (announced N~100 unrealistic)",1,True),
+ (20,"Announcement overreaction without dollar follow-through","UNCERTAIN",0.03,(-0.08,0.12),M15T,None,
   {"thr":[1.5,2.0,2.5],"sl":[1.2,1.5,1.8]},{"thr":2.0,"sl":1.5},
-  ("ablation or seul fade post-15:30",g20_abl,{"thr":2.0,"sl":1.5}),
-  NT_X+" (z DXY) ; ablation avec creneau annonce approxime jours ouvres",1,True),
- (21,"Semi-variance directionnelle","INCERTAIN",0.02,(-0.07,0.10),M15T,g21,
+  ("gold-only ablation, fade post-15:30",g20_abl,{"thr":2.0,"sl":1.5}),
+  NT_X+" (DXY z); ablation with announcement slot approximated on weekdays",1,True),
+ (21,"Directional semi-variance","UNCERTAIN",0.02,(-0.07,0.10),M15T,g21,
   {"thr":[0.25,0.35,0.45],"sl":[1.2,1.5,1.8]},{"thr":0.35,"sl":1.5},None,
-  "symetrique suppose (<-seuil = vente) ; 1 trade/jour malgre 2 creneaux",1,True),
- (22,"Efficacite du chemin ponderee par volume","INCERTAIN",0.02,(-0.07,0.10),M15T,None,
+  "symmetry assumed (<-threshold = sell); 1 trade/day despite 2 slots",1,True),
+ (22,"Volume-weighted path efficiency","UNCERTAIN",0.02,(-0.07,0.10),M15T,None,
   {"er":[0.6,0.7,0.8],"sl":[1.2,1.5,1.8]},{"er":0.7,"sl":1.5},
-  ("ablation efficacite sans RVOL, scan 10:00-20:00",g22_abl,{"er":0.7,"sl":1.5}),NT_V,1,True),
- (23,"Position de cloture des barres cumulee","INCERTAIN",0.02,(-0.07,0.10),H1T,None,
+  ("efficiency ablation without RVOL, scan 10:00-20:00",g22_abl,{"er":0.7,"sl":1.5}),NT_V,1,True),
+ (23,"Cumulative bar-close position","UNCERTAIN",0.02,(-0.07,0.10),H1T,None,
   {"thr":[2.0,3.0,4.0],"sl":[1.5,2.0,2.5]},{"thr":3.0,"sl":2.0},
-  ("ablation CLV cumule sans RVOL",g23_abl,{"thr":3.0,"sl":2.0}),NT_V+" ; ablation sans RVOL beaucoup plus rare que la spec (CLV cumule >3 sans ponderation)",1,True),
- (24,"Barre climax","INCERTAIN",0.02,(-0.08,0.10),M15T,None,
+  ("cumulative CLV ablation without RVOL",g23_abl,{"thr":3.0,"sl":2.0}),NT_V+"; no-RVOL ablation much rarer than the spec (cumulative CLV >3 without weighting)",1,True),
+ (24,"Climax bar","UNCERTAIN",0.02,(-0.08,0.10),M15T,None,
   {"amp":[2.0,2.5,3.0],"retr":[0.3,0.4,0.5]},{"amp":2.5,"retr":0.4},
-  ("ablation climax sans RVOL",g24_abl,{"amp":2.5,"retr":0.4}),
-  NT_V+" ; hors annonce approxime : exclusion 15:00-16:00 jours ouvres dans l'ablation",1,True),
- (25,"Retour du spike en heures creuses","INCERTAIN",0.03,(-0.12,0.12),M15T,g25,
+  ("climax ablation without RVOL",g24_abl,{"amp":2.5,"retr":0.4}),
+  NT_V+"; outside approximated announcement: 15:00-16:00 exclusion on weekdays in the ablation",1,True),
+ (25,"Off-hours spike reversion","UNCERTAIN",0.03,(-0.12,0.12),M15T,g25,
   {"mult":[2.5,3.0,3.5],"sl":[1.2,1.5,1.8]},{"mult":3.0,"sl":1.5},None,
-  "spread reel exige par la spec mais absent des donnees : cout fixe 0,22 $ probablement optimiste en heures creuses",1,True),
+  "real spread required by the spec but absent from the data: fixed 0.22 $ cost probably optimistic in off-hours",1,True),
 ]
 
 def main():
@@ -720,7 +720,7 @@ def main():
             row["verdict"] = "non_testable_spec"
             if abl and grid:
                 desc, agen, aparams = abl
-                # grille appliquee a l'ablation seule, etiquetee comme telle
+                # grid applied to the ablation alone, labelled as such
                 g = {k: v for k, v in grid.items() if len(v) > 1} or grid
                 res, plateau = run_grid(tf, agen, g, max_per_day=mpd, flat=flat)
                 row["ablation"] = dict(description=desc, spec_ablation=spec_of(res, {k: aparams[k] for k in g}),
@@ -736,16 +736,16 @@ def main():
               "| abl", (row["ablation"].get("exp") if row["ablation"] and "exp" in row["ablation"]
                         else (row["ablation"]["plateau_ablation"]["exp"] if row["ablation"] else None)))
     out = dict(meta=dict(bloc="1/4 strategies 1-25", periode_is="2018-2022",
-                         donnees="HistData XAUUSD M1 bid GMT-5 -> UTC -> Europe/Berlin (serveur IC approx), resample M15/H1",
-                         conventions="signal cloture, entree open suivante, SL/TP sur cloture, catastrophe 3A, flat 23:30 sauf n8, 1 position, 1 trade/jour sauf n9 (2), couts 0,22 $/oz, R risque initial",
-                         gate=">=100/an, plateau >=+0,10R, t>=2,5, tous voisins >0",
-                         cross_asset="Yahoo 1h 2018-2022 HTTP 422, Dukascopy 503, Stooq anti-bot : non testable, ablations etiquetees",
-                         volume="HistData volume = 0 partout : RVOL non testable"),
+                         donnees="HistData XAUUSD M1 bid GMT-5 -> UTC -> Europe/Berlin (approx. IC server), M15/H1 resample",
+                         conventions="signal on close, entry at next open, SL/TP on close, 3A catastrophe, flat 23:30 except n8, 1 position, 1 trade/day except n9 (2), costs 0.22 $/oz, R initial risk",
+                         gate=">=100/yr, plateau >=+0.10R, t>=2.5, all neighbours >0",
+                         cross_asset="Yahoo 1h 2018-2022 HTTP 422, Dukascopy 503, Stooq anti-bot: not testable, labelled ablations",
+                         volume="HistData volume = 0 everywhere: RVOL not testable"),
                strategies=results)
     with open(os.path.join(BASE, "bloc1.json"), "w") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
     assert len(results) == 25
-    print("JSON OK 25 strategies ; survivants gate :", [r["n"] for r in results if r["gate"]])
+    print("JSON OK 25 strategies; gate survivors:", [r["n"] for r in results if r["gate"]])
 
 if __name__ == "__main__":
     main()

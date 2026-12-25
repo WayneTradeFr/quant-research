@@ -1,17 +1,17 @@
 //+------------------------------------------------------------------+
 //| Donchian_TrendFollow_EA.mq5  (v3)                                |
 //|                                                                  |
-//| Strategie : trend-follow Donchian (inspire Turtle), XAUUSD.      |
+//| Strategy: Donchian trend-following (Turtle-inspired), XAUUSD.    |
 //|                                                                  |
-//| ENTREE  : cloture hors du canal Donchian. Mode ensemble : 3      |
-//|           canaux (30/60/120) qui votent, InpMinVotes requis.     |
-//| FILTRES : t-stat pente, Efficiency Ratio, regime de vol,         |
-//|           session, spread, news, EMA HTF, compression du canal.  |
-//| SORTIES : canal Donchian de sortie, SL ATR (filet), sortie       |
-//|           partielle, breakeven, time stop, trailing optionnel.   |
-//| RISQUE  : lot par risque USD, scale par votes et vol-target,     |
-//|           limites jour/compte, re-entree controlee.              |
-//| LOG     : CSV des valeurs de filtres par trade (analyse buckets).|
+//| ENTRY   : close outside the Donchian channel. Ensemble mode: 3   |
+//|           voting channels (30/60/120), InpMinVotes required.     |
+//| FILTERS : slope t-stat, Efficiency Ratio, vol regime, session,   |
+//|           spread, news, HTF EMA, channel compression.            |
+//| EXITS   : Donchian exit channel, ATR SL (safety net), partial    |
+//|           exit, breakeven, time stop, optional trailing.         |
+//| RISK    : lot from USD risk, scaled by votes and vol target,     |
+//|           day/account limits, controlled re-entry.               |
+//| LOG     : CSV of filter values per trade (bucket analysis).      |
 //+------------------------------------------------------------------+
 #property copyright "Custom EA"
 #property version   "3.00"
@@ -22,104 +22,104 @@ CTrade trade;
 
 //--------------------- INPUTS ----------------------------------------
 input group "=== General ==="
-input ENUM_TIMEFRAMES InpTimeframe = PERIOD_M15;   // timeframe de trading
+input ENUM_TIMEFRAMES InpTimeframe = PERIOD_M15;   // trading timeframe
 input ulong  InpMagicNumber        = 20260929;
 
-input group "=== Donchian entree / sortie ==="
-input int    InpEntryPeriod        = 10;     // canal d'entree (utilise si ensemble OFF)
-input bool   InpUseEnsemble        = false;   // 3 canaux qui votent
+input group "=== Donchian entry / exit ==="
+input int    InpEntryPeriod        = 10;     // entry channel (used if ensemble OFF)
+input bool   InpUseEnsemble        = false;   // 3 voting channels
 input int    InpEntryPeriod1       = 30;
 input int    InpEntryPeriod2       = 60;
 input int    InpEntryPeriod3       = 120;
-input int    InpMinVotes           = 2;      // votes requis (1..3)
-input bool   InpScaleRiskByVotes   = false;   // risque x (votes / 3)
-input int    InpExitPeriod         = 110;     // canal de sortie
+input int    InpMinVotes           = 2;      // votes required (1..3)
+input bool   InpScaleRiskByVotes   = false;   // risk x (votes / 3)
+input int    InpExitPeriod         = 110;     // exit channel
 
-input group "=== Filtre t-stat de pente ==="
+input group "=== Slope t-stat filter ==="
 input bool   InpUseTStatFilter     = false;
 input int    InpTStatPeriod        = 50;
-input double InpTStatThreshold     = 2.0;    // long : t > +seuil, short : t < -seuil
+input double InpTStatThreshold     = 2.0;    // long: t > +threshold, short: t < -threshold
 
-input group "=== Filtre Efficiency Ratio ==="
+input group "=== Efficiency Ratio filter ==="
 input bool   InpUseERFilter        = false;
 input int    InpERPeriod           = 20;
 input double InpERThreshold        = 0.30;
 
-input group "=== Filtre regime de volatilite ==="
+input group "=== Volatility regime filter ==="
 input bool   InpUseVolRegimeFilter = false;
-input int    InpATRLongPeriod      = 100;    // ATR court = InpATR_Period
-input double InpVolRatioMin        = 1.0;    // ATR court / ATR long > seuil
+input int    InpATRLongPeriod      = 100;    // short ATR = InpATR_Period
+input double InpVolRatioMin        = 1.0;    // short ATR / long ATR > threshold
 
-input group "=== Filtre session (heure serveur broker) ==="
+input group "=== Session filter (broker server time) ==="
 input bool   InpUseSessionFilter   = false;
-input int    InpSessionStartHour   = 9;      // inclus
-input int    InpSessionEndHour     = 21;     // exclu
+input int    InpSessionStartHour   = 9;      // included
+input int    InpSessionEndHour     = 21;     // excluded
 
-input group "=== Filtre spread ==="
+input group "=== Spread filter ==="
 input bool   InpUseSpreadFilter    = false;
 input int    InpMaxSpreadPoints    = 40;
 
-input group "=== Filtre news (calendrier MT5, inactif en testeur) ==="
+input group "=== News filter (MT5 calendar, inactive in tester) ==="
 input bool   InpUseNewsFilter      = false;
 input string InpNewsCurrency       = "USD";
 input int    InpNewsMinutesBefore  = 30;
 input int    InpNewsMinutesAfter   = 30;
 
-input group "=== Filtre tendance HTF (EMA) ==="
+input group "=== HTF trend filter (EMA) ==="
 input bool   InpUseHTFFilter       = false;
 input ENUM_TIMEFRAMES InpHTF       = PERIOD_H1;
 input int    InpHTFEMAPeriod       = 200;
-input bool   InpUseHTFSlope        = false;  // exige aussi la pente de l'EMA dans le sens
+input bool   InpUseHTFSlope        = false;  // also require EMA slope in the trade direction
 input int    InpHTFSlopeBars       = 5;
 
-input group "=== Filtre compression du canal ==="
+input group "=== Channel compression filter ==="
 input bool   InpUseCompressionFilter = true;
-input int    InpCompressPeriod       = 20;   // largeur du canal mesuree sur N barres
-input int    InpCompressLookback     = 200;  // historique pour le percentile
-input double InpCompressMaxPct       = 50.0; // largeur actuelle <= ce percentile
+input int    InpCompressPeriod       = 20;   // channel width measured over N bars
+input int    InpCompressLookback     = 200;  // history for the percentile
+input double InpCompressMaxPct       = 50.0; // current width <= this percentile
 
-input group "=== Risque / SL ==="
+input group "=== Risk / SL ==="
 input double InpRiskUSD            = 500.0;
 input int    InpATR_Period         = 14;
 input double InpATR_Multiplier     = 1.0;
-input bool   InpUseVolTarget       = true;   // risque x clamp(1 / ratio vol)
+input bool   InpUseVolTarget       = true;   // risk x clamp(1 / vol ratio)
 input double InpVolScaleMin        = 0.4;
 input double InpVolScaleMax        = 1.25;
 
-input group "=== Sortie partielle ==="
+input group "=== Partial exit ==="
 input bool   InpUsePartialExit     = true;
-input double InpPartialR           = 1.0;    // en multiples de R (distance SL initial)
-input double InpPartialPct         = 50.0;   // % du volume ferme
+input double InpPartialR           = 1.0;    // in multiples of R (initial SL distance)
+input double InpPartialPct         = 50.0;   // % of volume closed
 
 input group "=== Breakeven ==="
 input bool   InpUseBreakeven       = false;
 input double InpBETriggerR         = 1.0;
-input double InpBEOffsetPoints     = 20;     // marge au-dela du prix d'entree
+input double InpBEOffsetPoints     = 20;     // margin beyond the entry price
 
 input group "=== Time stop ==="
 input bool   InpUseTimeStop        = true;
 input int    InpTimeStopBars       = 40;
-input double InpTimeStopMinR       = 0.5;    // ferme si progression < ce R apres N barres
+input double InpTimeStopMinR       = 0.5;    // close if progress < this R after N bars
 
-input group "=== Trailing en points (optionnel) ==="
+input group "=== Trailing in points (optional) ==="
 input bool   InpUseTrailingStop    = false;
 input double InpTrailingStart      = 1200;
 input double InpTrailingStop       = 1400;
 input double InpTrailingStep       = 25;
 
-input group "=== Re-entree ==="
+input group "=== Re-entry ==="
 input bool   InpUseReentryRules      = true;
-input bool   InpReentryNeedsReset    = true; // apres une perte, exige une barre sans signal avant de re-entrer
-input int    InpReentryCooldownBars  = 3;    // barres d'attente apres une perte (meme sens)
+input bool   InpReentryNeedsReset    = true; // after a loss, require a bar with no signal before re-entering
+input int    InpReentryCooldownBars  = 3;    // waiting bars after a loss (same direction)
 input int    InpMaxEntriesPerDay     = 4;
 
-input group "=== Limites de risque ==="
+input group "=== Risk limits ==="
 input int    InpMaxLosingTradesDay = 3;
 input double InpMaxDailyLossUSD    = 4500.0;
-input bool   InpCloseOnRiskLimit   = true;   // ferme la position si limite jour/compte atteinte
+input bool   InpCloseOnRiskLimit   = true;   // close the position if day/account limit is hit
 input double InpMaxAccountLossUSD  = 18000.0;
-input bool   InpUseAccountCap      = false;   // false = exploration uniquement
-input bool   InpUseFTMORiskMode    = false;  // plancher EOD-trailing (plus haute balance de cloture)
+input bool   InpUseAccountCap      = false;   // false = exploration only
+input bool   InpUseFTMORiskMode    = false;  // EOD-trailing floor (highest closing balance)
 
 input group "=== Log CSV ==="
 input bool   InpLogTrades          = true;
@@ -140,14 +140,14 @@ datetime currentDay           = 0;
 bool     tradingHaltedForever = false;
 bool     dailyLimitHitToday   = false;
 
-// Etat du trade courant
-double   g_riskDist    = 0.0;   // distance de prix du SL initial (1R)
-double   g_posVolume   = 0.0;   // volume restant suivi via les deals
-double   g_tradeProfit = 0.0;   // profit cumule du trade (partiels inclus)
+// Current-trade state
+double   g_riskDist    = 0.0;   // initial SL price distance (1R)
+double   g_posVolume   = 0.0;   // remaining volume tracked via deals
+double   g_tradeProfit = 0.0;   // cumulative trade profit (partials included)
 bool     g_partialDone = false;
 bool     g_beDone      = false;
 
-// Valeurs des filtres a l'entree (log)
+// Filter values at entry (log)
 bool     g_entryValid   = false;
 int      g_entryDir     = 0;
 int      g_entryVotes   = 0;
@@ -158,14 +158,14 @@ double   g_entryVR      = 0.0;
 double   g_entryComp    = -1.0;
 double   g_entryRiskUSD = 0.0;
 
-// Re-entree
+// Re-entry
 bool     g_waitResetLong  = false;
 bool     g_waitResetShort = false;
 int      g_lastLossDir    = 0;
 datetime g_lastLossTime   = 0;
 
 //+------------------------------------------------------------------+
-// Selection de MA position (symbole + magic)
+// Select MY position (symbol + magic)
 //+------------------------------------------------------------------+
 bool SelectOwnPosition()
   {
@@ -187,8 +187,8 @@ bool CloseOwnPosition(const string why)
   {
    if(!SelectOwnPosition()) return false;
    bool ok = trade.PositionClose(_Symbol);
-   if(ok) Print("Position fermee : ", why);
-   else   Print("Echec fermeture (", why, ") : ", trade.ResultRetcodeDescription());
+   if(ok) Print("Position closed: ", why);
+   else   Print("Close failed (", why, ") : ", trade.ResultRetcodeDescription());
    return ok;
   }
 
@@ -214,7 +214,7 @@ int OnInit()
       InpPartialPct <= 0.0 || InpPartialPct >= 100.0 ||
       InpHTFSlopeBars < 1 || InpHTFEMAPeriod < 2)
      {
-      Print("Parametres invalides.");
+      Print("Invalid parameters.");
       return(INIT_PARAMETERS_INCORRECT);
      }
 
@@ -222,7 +222,7 @@ int OnInit()
    hATRLong = iATR(_Symbol, InpTimeframe, InpATRLongPeriod);
    if(hATR == INVALID_HANDLE || hATRLong == INVALID_HANDLE)
      {
-      Print("Erreur creation indicateurs ATR.");
+      Print("Error creating ATR indicators.");
       return(INIT_FAILED);
      }
 
@@ -231,7 +231,7 @@ int OnInit()
       hEMA = iMA(_Symbol, InpHTF, InpHTFEMAPeriod, 0, MODE_EMA, PRICE_CLOSE);
       if(hEMA == INVALID_HANDLE)
         {
-         Print("Erreur creation EMA HTF.");
+         Print("Error creating HTF EMA.");
          return(INIT_FAILED);
         }
      }
@@ -243,7 +243,7 @@ int OnInit()
    ftmoAccountLossFloor = AccountInfoDouble(ACCOUNT_BALANCE);
    currentDay           = TimeCurrent() - (TimeCurrent() % 86400);
 
-   // Reprise d'etat si une position existe deja (redemarrage)
+   // State recovery if a position already exists (restart)
    if(SelectOwnPosition())
      {
       g_posVolume = PositionGetDouble(POSITION_VOLUME);
@@ -286,7 +286,7 @@ void CheckNewDay()
      }
   }
 
-// true si une limite de risque (compte ou jour) est atteinte
+// true if a risk limit (account or day) is hit
 bool RiskLimitHit()
   {
    if(tradingHaltedForever) return true;
@@ -300,7 +300,7 @@ bool RiskLimitHit()
       if(accountLoss >= InpMaxAccountLossUSD)
         {
          tradingHaltedForever = true;
-         Print("STOP DEFINITIF : perte compte atteinte (", accountLoss, "$)");
+         Print("PERMANENT STOP: account loss limit reached (", accountLoss, "$)");
          return true;
         }
      }
@@ -325,9 +325,9 @@ bool IsNewBar()
   }
 
 //+------------------------------------------------------------------+
-// Plus haut / plus bas sur 'period' bougies CLOSES, en EXCLUANT la
-// derniere bougie close (shift 2..period+1), car c'est elle qu'on
-// compare pour detecter la cassure.
+// Highest / lowest over 'period' CLOSED candles, EXCLUDING the
+// last closed candle (shift 2..period+1), since it is the one we
+// compare against to detect the breakout.
 //+------------------------------------------------------------------+
 bool GetDonchianLevels(const int period, double &highest, double &lowest)
   {
@@ -340,7 +340,7 @@ bool GetDonchianLevels(const int period, double &highest, double &lowest)
    return true;
   }
 
-// Votes des canaux d'entree : nPer = nombre de canaux utilises
+// Entry-channel votes: nPer = number of channels used
 bool CountVotes(const double lastClose, int &votesL, int &votesS, int &nPer)
   {
    int periods[3] = {0, 0, 0};
@@ -370,9 +370,9 @@ bool CountVotes(const double lastClose, int &votesL, int &votesS, int &nPer)
   }
 
 //+------------------------------------------------------------------+
-// t-stat de la pente : OLS de Close sur le temps, 'period' barres
-// closes. Score de qualite de tendance (prix autocorreles : pas une
-// vraie p-value).
+// slope t-stat: OLS of Close on time, 'period' closed bars.
+// Trend-quality score (autocorrelated prices: not a true
+// p-value).
 //+------------------------------------------------------------------+
 bool CalcTStat(const int period, double &tstat)
   {
@@ -425,7 +425,7 @@ bool CalcTStat(const int period, double &tstat)
    return true;
   }
 
-// Efficiency Ratio de Kaufman : |P_t - P_{t-n}| / somme(|dP|)
+// Kaufman Efficiency Ratio: |P_t - P_{t-n}| / sum(|dP|)
 bool CalcER(const int period, double &er)
   {
    if(period < 2) return false;
@@ -443,7 +443,7 @@ bool CalcER(const int period, double &er)
    return true;
   }
 
-// Ratio de vol : ATR court / ATR long (barre close shift 1)
+// Vol ratio: short ATR / long ATR (closed bar, shift 1)
 bool CalcVolRatio(double &ratio)
   {
    double s[], l[];
@@ -455,8 +455,8 @@ bool CalcVolRatio(double &ratio)
    return true;
   }
 
-// Percentile de la largeur actuelle du canal (InpCompressPeriod)
-// parmi les InpCompressLookback dernieres largeurs. Bas = compression.
+// Percentile of the current channel width (InpCompressPeriod)
+// among the last InpCompressLookback widths. Low = compression.
 bool CalcCompressionPct(double &pct)
   {
    const int p = InpCompressPeriod;
@@ -490,7 +490,7 @@ bool CalcCompressionPct(double &pct)
   }
 
 //+------------------------------------------------------------------+
-// FILTRES
+// FILTERS
 //+------------------------------------------------------------------+
 bool InSession()
   {
@@ -510,8 +510,8 @@ bool SpreadOK()
    return (spread <= InpMaxSpreadPoints);
   }
 
-// Blocage autour des news USD a fort impact (calendrier MT5).
-// Echec silencieux (pas de blocage) si le calendrier est indisponible.
+// Block around high-impact USD news (MT5 calendar).
+// Silent failure (no block) if the calendar is unavailable.
 bool IsNewsBlackout()
   {
    if(!InpUseNewsFilter) return false;
@@ -566,7 +566,7 @@ bool PassCompression()
    return (pct <= InpCompressMaxPct);
   }
 
-// t-stat, ER, regime de vol. Stocke les valeurs pour le log et le sizing.
+// t-stat, ER, vol regime. Store values for logging and sizing.
 bool PassStatFilters(const int dir)
   {
    double t = 0.0, er = 0.0, vr = 0.0;
@@ -659,7 +659,7 @@ void OpenTrade(const int direction, const int votes, const int nPer)
    if(CopyBuffer(hATR, 0, 1, 1, atrBuf) < 1) return;
    double slPoints = (atrBuf[0] / point) * InpATR_Multiplier;
 
-   // Risque : base x votes x vol-target
+   // Risk: base x votes x vol target
    double voteScale = 1.0;
    if(InpUseEnsemble && InpScaleRiskByVotes && nPer > 0)
       voteScale = (double)votes / (double)nPer;
@@ -671,7 +671,7 @@ void OpenTrade(const int direction, const int votes, const int nPer)
    double riskUSD = InpRiskUSD * voteScale * volScale;
 
    double lot = CalcLotForRisk(riskUSD, slPoints);
-   if(lot <= 0) { Print("Lot invalide, trade annule."); return; }
+   if(lot <= 0) { Print("Invalid lot, trade cancelled."); return; }
 
    double sl = (direction > 0) ? price - slPoints * point : price + slPoints * point;
 
@@ -697,17 +697,17 @@ void OpenTrade(const int direction, const int votes, const int nPer)
       g_entryRiskUSD = riskUSD;
       g_entriesToday++;
 
-      Print("Trade ouvert : dir=", direction, " lot=", lot, " votes=", votes, "/", nPer,
+      Print("Trade opened: dir=", direction, " lot=", lot, " votes=", votes, "/", nPer,
             " risk=", DoubleToString(riskUSD, 0), " SL(pts)=", DoubleToString(slPoints, 0),
             " t=", DoubleToString(g_entryT, 2), " ER=", DoubleToString(g_entryER, 2),
             " VR=", DoubleToString(g_entryVR, 2));
      }
    else
-      Print("Echec ouverture : ", trade.ResultRetcodeDescription());
+      Print("Open failed: ", trade.ResultRetcodeDescription());
   }
 
 //+------------------------------------------------------------------+
-// SORTIES
+// EXITS
 //+------------------------------------------------------------------+
 void CheckDonchianExit()
   {
@@ -724,10 +724,10 @@ void CheckDonchianExit()
    if(dir < 0 && lastClose > exitHigh) exitSignal = true;
 
    if(exitSignal)
-      CloseOwnPosition("sortie canal Donchian");
+      CloseOwnPosition("Donchian channel exit");
   }
 
-// Ferme si apres N barres la progression est inferieure a MinR
+// Close if after N bars progress is below MinR
 void CheckTimeStop()
   {
    if(!InpUseTimeStop) return;
@@ -748,7 +748,7 @@ void CheckTimeStop()
       CloseOwnPosition("time stop");
   }
 
-// Distance minimale broker respectee pour un nouveau SL ?
+// Is the broker minimum distance respected for a new SL?
 bool StopDistanceOK(const long type, const double newSL)
   {
    double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
@@ -800,7 +800,7 @@ void ManageTrailingStop()
      }
   }
 
-// Gestion a chaque tick : sortie partielle, breakeven, trailing
+// Per-tick management: partial exit, breakeven, trailing
 void ManagePosition()
   {
    if(!SelectOwnPosition()) return;
@@ -816,7 +816,7 @@ void ManagePosition()
       double ask   = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
       double prog  = (type == POSITION_TYPE_BUY) ? (bid - openP) : (openP - ask);
 
-      // --- Sortie partielle ---
+      // --- Partial exit ---
       if(InpUsePartialExit && !g_partialDone && prog >= InpPartialR * g_riskDist)
         {
          double vol  = PositionGetDouble(POSITION_VOLUME);
@@ -827,14 +827,14 @@ void ManagePosition()
             double cv = MathFloor((vol * InpPartialPct / 100.0) / step + 1e-9) * step;
             cv = NormalizeDouble(cv, VolDigits(step));
             if(cv < minV || (vol - cv) < (minV - 1e-9))
-               g_partialDone = true; // volume trop petit pour scinder
+               g_partialDone = true; // volume too small to split
             else if(trade.PositionClosePartial(_Symbol, cv))
               {
                g_partialDone = true;
-               Print("Sortie partielle : ", cv, " lots a ", DoubleToString(InpPartialR, 2), "R");
+               Print("Partial exit: ", cv, " lots at ", DoubleToString(InpPartialR, 2), "R");
               }
             else
-               Print("Echec sortie partielle : ", trade.ResultRetcodeDescription());
+               Print("Partial exit failed: ", trade.ResultRetcodeDescription());
            }
          if(!SelectOwnPosition()) return;
         }
@@ -848,14 +848,14 @@ void ManagePosition()
          bool better  = (type == POSITION_TYPE_BUY) ? (curSL == 0.0 || newSL > curSL)
                                                     : (curSL == 0.0 || newSL < curSL);
          if(!better)
-            g_beDone = true; // SL deja meilleur
+            g_beDone = true; // SL already better
          else if(StopDistanceOK(type, newSL))
            {
             if(trade.PositionModify(_Symbol, NormalizeDouble(newSL, digits),
                                     PositionGetDouble(POSITION_TP)))
               {
                g_beDone = true;
-               Print("Breakeven active.");
+               Print("Breakeven activated.");
               }
            }
         }
@@ -865,7 +865,7 @@ void ManagePosition()
   }
 
 //+------------------------------------------------------------------+
-// LOG / FIN DE TRADE
+// LOG / END OF TRADE
 //+------------------------------------------------------------------+
 void LogTradeResult(const double profit)
   {
@@ -875,7 +875,7 @@ void LogTradeResult(const double profit)
    int fh = FileOpen(InpLogFileName, FILE_READ | FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ';');
    if(fh == INVALID_HANDLE)
      {
-      Print("Erreur ouverture log CSV : ", GetLastError());
+      Print("Error opening CSV log: ", GetLastError());
       return;
      }
 
@@ -899,7 +899,7 @@ void LogTradeResult(const double profit)
    FileClose(fh);
   }
 
-// Appele quand le volume restant tombe a zero (trade totalement clos)
+// Called when remaining volume falls to zero (trade fully closed)
 void FinalizeTrade()
   {
    bool loss = (g_tradeProfit < 0.0);
@@ -944,7 +944,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
 
    if(entry == DEAL_ENTRY_IN)
      {
-      g_tradeProfit += dealPL; // commission d'entree eventuelle
+      g_tradeProfit += dealPL; // entry commission if any
       return;
      }
    if(entry != DEAL_ENTRY_OUT) return;
@@ -953,7 +953,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
    g_posVolume   -= HistoryDealGetDouble(trans.deal, DEAL_VOLUME);
 
    double minV = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
-   if(g_posVolume > minV * 0.5) return; // sortie partielle : trade encore ouvert
+   if(g_posVolume > minV * 0.5) return; // partial exit: trade still open
 
    FinalizeTrade();
   }
@@ -965,9 +965,9 @@ void OnTick()
 
    bool limitHit = RiskLimitHit();
    if(limitHit && InpCloseOnRiskLimit)
-      CloseOwnPosition("limite de risque atteinte");
+      CloseOwnPosition("risk limit reached");
 
-   ManagePosition(); // partiel / breakeven / trailing a chaque tick
+   ManagePosition(); // partial / breakeven / trailing every tick
 
    if(!IsNewBar()) return;
 
@@ -992,7 +992,7 @@ void OnTick()
    bool sigL = (votesL >= minVotes);
    bool sigS = (votesS >= minVotes);
 
-   // Reset de re-entree : une barre sans signal dans ce sens libere le blocage
+   // Re-entry reset: a bar with no signal in this direction clears the block
    if(!sigL) g_waitResetLong  = false;
    if(!sigS) g_waitResetShort = false;
 

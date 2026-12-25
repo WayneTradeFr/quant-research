@@ -1,44 +1,47 @@
-# Notes de validation
+# My validation notes
 
-## Protocole
+## Protocol
 
-1. **Référence** avec les règles ADX/DMI classiques (entrée ADX > 25 en hausse, écart DI de 5, stop 1,5 ATR). Net +397 000 USD sur 2016-2026, profit factor 1,11, drawdown d'environ 22 %.
-2. **Optimisation par grille** sur 2016-2022 (entrée ADX, sortie ADX, multiple du stop, multiple du Chandelier), critère `OnTester` : Sharpe × √(nombre de trades) / (1 + drawdown equity % / 10), avec un minimum de 100 trades et un profit factor > 1.
-3. **Test en avant** sur 2023 et après, paramètres figés.
-4. **Contrôle du plateau** : privilégier les zones où les valeurs voisines donnent des scores proches, jamais un pic isolé.
-5. **Ablation** de chaque filtre de risque, en IS et en OOS.
+1. **Reference** with the classic ADX/DMI rules (entry ADX > 25 rising, DI gap of 5, stop 1.5 ATR). Net +397,000 USD over 2016-2026, profit factor 1.11, drawdown of about 22%.
+2. **Grid optimization** over 2016-2022 (ADX entry, ADX exit, stop multiple, Chandelier multiple), `OnTester` criterion: Sharpe × √(number of trades) / (1 + equity drawdown % / 10), with a minimum of 100 trades and a profit factor > 1.
+3. **Forward test** over 2023 and after, parameters frozen.
+4. **Plateau check**: I favour zones where neighbouring values give close scores, never an isolated peak.
+5. **Ablation** of each risk filter, in IS and in OOS.
 
-## Constats
+## Findings
 
-### Paysage des paramètres
-- Multiple du Chandelier : plat entre 1,5 et 3,0 sur les deux périodes, donc fixé à 2,5.
-- Multiple du stop : des stops plus larges baissent à la fois le profit et le drawdown (un réglage du risque plutôt qu'un changement d'avantage).
-- Entrée ADX : pic IS à 30 (voisins 28 et 32 bien plus faibles) qui n'a pas survécu au test en avant, où 38-40 semblaient meilleurs. Pas de plateau stable : un seuil bas (20) a été choisi pour le volume, et le drawdown est géré par le risque par trade.
+### Parameter landscape
+- Chandelier multiple: flat between 1.5 and 3.0 on both periods, so I set it to 2.5.
+- Stop multiple: wider stops lower both profit and drawdown (a risk setting rather than a change of edge).
+- ADX entry: IS peak at 30 (neighbours 28 and 32 much weaker) that did not survive the forward test, where 38-40 looked better. No stable plateau: I chose a low threshold (20) for volume, and I manage drawdown through risk per trade.
 
-### Analyse par heure
-- Les stops se concentrent entre 15h et 17h (heure serveur, session américaine) : les positions ouvertes le matin sont stoppées par la volatilité américaine, tandis que les gagnantes sortent la nuit. Une partie de l'effet est mécanique (effet de sélection) et ne prouve pas que la session américaine cause les pertes.
-- Les entrées entre 13h et 17h étaient rentables sur les deux périodes : les bloquer aurait retiré du profit sans réduire le drawdown. Les filtres horaires n'ont pas été retenus.
+### Hour analysis
+- Stops concentrate between 15:00 and 17:00 (server time, American session): positions I open in the morning get stopped by American volatility, while winners exit at night. Part of the effect is mechanical (selection effect) and does not prove that the American session causes the losses.
+- Entries between 13:00 and 17:00 were profitable on both periods: blocking them would have removed profit without reducing drawdown. I did not retain hour filters.
 
-### Ablation (filtres de risque désactivés de façon cumulative)
+### Ablation (risk filters disabled cumulatively)
 
-| Test | Profit IS / drawdown solde | Profit OOS / drawdown solde |
+| Test | IS profit / balance drawdown | OOS profit / balance drawdown |
 |---|---|---|
-| Base | +391 k / 15,5 % | +68 k / 15,8 % |
-| Sans réduction du risque en drawdown | +836 k / 26,1 % | +135 k / 26,5 % |
-| + sans plafond journalier | +824 k / 26,1 % | +130 k / 26,5 % |
-| + sans filtre de volatilité | +821 k / 26,2 % | +130 k / 26,5 % |
-| + sans break-even | +780 k / 27,5 % | +143 k / 26,5 % |
-| + sans filtre de session | +326 k / 34,1 % | +108 k / 30,2 % |
+| Base | +391k / 15.5% | +68k / 15.8% |
+| Without risk reduction in drawdown | +836k / 26.1% | +135k / 26.5% |
+| + without daily cap | +824k / 26.1% | +130k / 26.5% |
+| + without volatility filter | +821k / 26.2% | +130k / 26.5% |
+| + without break-even | +780k / 27.5% | +143k / 26.5% |
+| + without session filter | +326k / 34.1% | +108k / 30.2% |
 
-Lecture : le filtre de volatilité ne s'est jamais déclenché en OOS (résultat identique), le break-even est neutre, le plafond journalier aide légèrement, et le filtre de session est le seul qui change la qualité (profit factor et Sharpe) et pas seulement le niveau de risque.
+My reading: the volatility filter never triggered in OOS (identical result), break-even is neutral, the daily cap helps slightly, and the session filter is the only one that changes quality (profit factor and Sharpe) and not only the risk level. Disabling the drawdown risk reduction roughly doubles profit (IS +391k → +836k, OOS +68k → +135k) while balance drawdown rises by a factor of about 1.68 (15.5% → 26.1% in IS, 15.8% → 26.5% in OOS): it behaves like higher risk per trade, not like a better strategy.
 
-### Dégradation en OOS
-Normalisé par le solde, le rendement annualisé est d'environ 25 % sur 2016-2022 contre environ 13,5 % depuis 2023 (profit factor 1,30 contre 1,19). Les attentes doivent s'appuyer sur les chiffres OOS.
+> Note on the ablation profits: my IS and OOS figures above do not sum to the full-period profit in the README (+695,368 USD at 1% risk). The IS figure (+391k) matches the balance reached at end-2022 in the continuous run, while the OOS figure (+68k) is consistent with a run restarted from a fresh deposit rather than continuing from the IS balance. I have not verified or recorded the deposit used for these ablation runs, so I flag this instead of asserting it: do not add the IS and OOS ablation profits together.
 
-## Prochaines étapes
-- Essai en temps réel sur démo avec les paramètres finaux (spread, glissement, exécution).
-- Mêmes paramètres sur un autre flux de données ou sur le contrat MGC avec commissions réelles.
-- Test de stabilité : décaler chaque paramètre clé d'un pas et vérifier la stabilité.
+### OOS degradation
+Normalized by balance, annualized return is about 25% over 2016-2022 against about 13.5% since 2023 (profit factor 1.30 against 1.19). My expectations should rest on the OOS figures.
 
-## Note sur les niveaux de risque
-Les chiffres d'optimisation et d'ablation ci-dessus ont été obtenus à 1 % de risque par trade. Les runs finaux du README comparent 0,5 %, 1 % et 1,5 % : profit et drawdown augmentent avec le risque, le profit factor reste entre 1,18 et 1,20.
+## My next steps
+- Run the same parameters on another data feed or on the MGC contract with real commissions.
+- Stability test: shift each key parameter by one step and check stability.
+
+I already ran the real-time demo trial: I removed the EA from demo on December 23, 2026 (see the live demo outcome in the README), so it is no longer a next step.
+
+## Note on risk levels
+I obtained the optimization and ablation figures above at 1% risk per trade. My final README runs compare 0.5%, 1% and 1.5%: profit and drawdown rise with risk, profit factor stays between 1.18 and 1.20.

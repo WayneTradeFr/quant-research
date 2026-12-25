@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" font-family="Arial" font-size="11"><rect width="100%" height="100%" fill="#fff"/>
-<text x="55" y="14" font-weight="bold">Rendement annuel (%) : sortie au marché après +1R vs SL/TP symétriques</text>
-<rect x="470" y="20" width="10" height="10" fill="#c0392b"/><text x="484" y="29">Sortie au marché à +1R</text>
-<rect x="470" y="36" width="10" height="10" fill="#2e7d32"/><text x="484" y="45">SL 1 ATR / TP 1 ATR (ordres en attente)</text>
+<text x="55" y="14" font-weight="bold">Annual return (%): market exit after +1R vs symmetric SL/TP</text>
+<rect x="470" y="20" width="10" height="10" fill="#c0392b"/><text x="484" y="29">Market exit at +1R</text>
+<rect x="470" y="36" width="10" height="10" fill="#2e7d32"/><text x="484" y="45">SL 1 ATR / TP 1 ATR (pending orders)</text>
 <line x1="55" x2="710" y1="239" y2="239" stroke="#ddd"/><text x="50" y="243" text-anchor="end">0%</text>
 <line x1="55" x2="710" y1="187" y2="187" stroke="#ddd"/><text x="50" y="191" text-anchor="end">50%</text>
 <line x1="55" x2="710" y1="135" y2="135" stroke="#ddd"/><text x="50" y="139" text-anchor="end">100%</text>

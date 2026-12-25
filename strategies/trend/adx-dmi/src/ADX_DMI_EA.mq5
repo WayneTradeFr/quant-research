@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
 //| ADX_DMI_EA.mq5                                                   |
-//| ADX/DMI close-only : signal sur la barre 1 (cloturee),           |
-//| execution a l'ouverture de la barre suivante (= "market on close")|
-//| Compatible CFD et futures (MGC) : sizing via tick value/size     |
+//| ADX/DMI close-only: signal on bar 1 (closed),                    |
+//| execution at the next bar open (= "market on close")             |
+//| CFD and futures (MGC) compatible: sizing via tick value/size     |
 //+------------------------------------------------------------------+
 #property strict
 #property version "1.30"
@@ -10,65 +10,65 @@
 
 input group "=== ADX / DMI ==="
 input int    InpADXPeriod   = 14;
-input double InpADXEntry    = 25.0;   // ADX > seuil pour entrer
-input int    InpRiseBars    = 2;      // ADX en hausse depuis N clotures
-input double InpDISpread    = 5.0;    // ecart minimum +DI / -DI
-input double InpADXExit     = 20.0;   // sortie si ADX < seuil
+input double InpADXEntry    = 25.0;   // ADX > threshold to enter
+input int    InpRiseBars    = 2;      // ADX rising for N closes
+input double InpDISpread    = 5.0;    // minimum +DI / -DI spread
+input double InpADXExit     = 20.0;   // exit if ADX < threshold
 
 input group "=== Stop / Exhaustion ==="
 input int    InpATRPeriod   = 14;
-input double InpSLATR       = 1.5;    // stop initial = N x ATR
-input double InpExhProfitATR= 1.5;    // exhaustion : profit > N x ATR
-input int    InpExhBars     = 3;      // ... et ADX en baisse depuis N clotures
-input double InpPartialPct  = 50.0;   // % cloture a l'exhaustion
-input int    InpChandN      = 10;     // Chandelier : plus haut/bas close sur N barres
-input double InpChandATR    = 2.5;    // Chandelier : x ATR
+input double InpSLATR       = 1.5;    // initial stop = N x ATR
+input double InpExhProfitATR= 1.5;    // exhaustion: profit > N x ATR
+input int    InpExhBars     = 3;      // ... and ADX falling for N closes
+input double InpPartialPct  = 50.0;   // % closed at exhaustion
+input int    InpChandN      = 10;     // Chandelier: highest/lowest close over N bars
+input double InpChandATR    = 2.5;    // Chandelier: x ATR
 
-input group "=== Risque ==="
-input double InpRiskPct     = 1.0;    // % equity risque par trade
+input group "=== Risk ==="
+input double InpRiskPct     = 1.0;    // % of equity risked per trade
 input double InpMaxSpreadPts= 0;      // 0 = off
-input double InpMarginMaxPct= 50.0;   // marge max utilisee apres entree (%)
+input double InpMarginMaxPct= 50.0;   // max margin used after entry (%)
 
-input group "=== Options de reduction du risque (toutes OFF par defaut) ==="
-input bool   InpUseADXScale   = false;  // 1) risque reduit si ADX faible
-input double InpADXScaleThr   = 25.0;   //    ADX[1] < seuil -> risque x multiplicateur
+input group "=== Risk-reduction options (all OFF by default) ==="
+input bool   InpUseADXScale   = false;  // 1) reduced risk if ADX is weak
+input double InpADXScaleThr   = 25.0;   //    ADX[1] < threshold -> risk x multiplier
 input double InpADXScaleMult  = 0.5;
-input bool   InpUseEquityDD   = false;  // 2) risque reduit si equity sous son plus haut
-input double InpEqDDPct       = 8.0;    //    DD equity (%) declencheur
+input bool   InpUseEquityDD   = false;  // 2) reduced risk if equity below its high
+input double InpEqDDPct       = 8.0;    //    equity DD (%) trigger
 input double InpEqDDMult      = 0.5;
-input bool   InpUseDailyLoss  = false;  // 3) plafond de perte journalier (jour serveur)
-input double InpDailyLossPct  = 2.0;    //    stop des entrees si equity < debut de jour - X %
-input bool   InpUseStagnation = false;  // 4) sortie sur stagnation
-input int    InpStagBars      = 12;     //    apres N barres...
-input double InpStagR         = 0.5;    //    ...si profit < X R (avant l'exhaustion)
-input bool   InpUseVolFilter  = false;  // 5) filtre de volatilite
-input int    InpVolSlowATR    = 50;     //    ATR lent
-input double InpVolMinRatio   = 0.8;    //    entree si ATR(rapide)/ATR(lent) >= seuil
-input bool   InpUseUSProtect  = false;  // 6) break-even avant la session US (gagnants seulement)
-input int    InpUSProtectHour = 15;     //    heure serveur de la barre qui declenche
-input double InpUSProtectMinR = 0.5;    //    profit minimum (en R) pour passer a BE
-input int    InpUSBEOffsetPts = 0;      //    decalage du BE (points, commun a 6 et 6c)
-input bool   InpUseBEAll      = false;  // 6c) break-even a TOUTES les heures
-input double InpBEAllMinR     = 1.0;    //    profit minimum (en R) pour passer a BE
-input bool   InpUseUSFlat     = false;  // 6b) cloture totale a l'heure choisie (test comparatif)
-input int    InpUSFlatHour    = 15;     //    heure serveur (pas de nouvelle entree sur cette barre)
+input bool   InpUseDailyLoss  = false;  // 3) daily loss cap (server day)
+input double InpDailyLossPct  = 2.0;    //    stop entries if equity < day start - X %
+input bool   InpUseStagnation = false;  // 4) stagnation exit
+input int    InpStagBars      = 12;     //    after N bars...
+input double InpStagR         = 0.5;    //    ...if profit < X R (before exhaustion)
+input bool   InpUseVolFilter  = false;  // 5) volatility filter
+input int    InpVolSlowATR    = 50;     //    slow ATR
+input double InpVolMinRatio   = 0.8;    //    entry if ATR(fast)/ATR(slow) >= threshold
+input bool   InpUseUSProtect  = false;  // 6) break-even before the US session (winners only)
+input int    InpUSProtectHour = 15;     //    server hour of the triggering bar
+input double InpUSProtectMinR = 0.5;    //    minimum profit (in R) to move to BE
+input int    InpUSBEOffsetPts = 0;      //    BE offset (points, shared by 6 and 6c)
+input bool   InpUseBEAll      = false;  // 6c) break-even at ALL hours
+input double InpBEAllMinR     = 1.0;    //    minimum profit (in R) to move to BE
+input bool   InpUseUSFlat     = false;  // 6b) full close at the chosen hour (comparison test)
+input int    InpUSFlatHour    = 15;     //    server hour (no new entry on this bar)
 
-input group "=== Session (HEURE SERVEUR) ==="
+input group "=== Session (SERVER TIME) ==="
 input bool   InpUseSession  = false;
 input int    InpStartHour   = 8;
 input int    InpEndHour     = 22;
 
-input group "=== Divers ==="
+input group "=== Miscellaneous ==="
 input long   InpMagic       = 20261028;
 input int    InpDeviation   = 30;
 
 CTrade   trade;
 int      hADX = INVALID_HANDLE, hATR = INVALID_HANDLE, hATRs = INVALID_HANDLE;
 datetime lastBar = 0;
-double   eqPeak = 0;        // plus haut d'equity (option 2)
-double   dayEq = 0;         // equity en debut de jour (option 3)
+double   eqPeak = 0;        // equity high (option 2)
+double   dayEq = 0;         // equity at day start (option 3)
 datetime dayStamp = 0;
-string   PeakGV() { return "ADXDMIPK_" + IntegerToString(InpMagic); }   // prefixe distinct de GVPrefix()
+string   PeakGV() { return "ADXDMIPK_" + IntegerToString(InpMagic); }   // prefix distinct from GVPrefix()
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -77,7 +77,7 @@ int OnInit()
    hATR = iATR(_Symbol, _Period, InpATRPeriod);
    if(hADX == INVALID_HANDLE || hATR == INVALID_HANDLE) return INIT_FAILED;
    if(InpRiseBars < 1 || InpExhBars < 1 || InpChandN < 2) return INIT_PARAMETERS_INCORRECT;
-   if(InpADXExit >= InpADXEntry) return INIT_PARAMETERS_INCORRECT;   // evite les passes incoherentes en optimisation
+   if(InpADXExit >= InpADXEntry) return INIT_PARAMETERS_INCORRECT;   // avoid inconsistent passes in optimisation
    if(InpUSProtectHour < 0 || InpUSProtectHour > 23 || InpUSFlatHour < 0 || InpUSFlatHour > 23) return INIT_PARAMETERS_INCORRECT;
    if(InpUseVolFilter)
    {
@@ -139,7 +139,7 @@ double CalcLots(double slDist, double riskMult = 1.0)
    double lots = MathFloor(riskMoney / lossPerLot / step) * step;
    if(lots < vmin)
    {
-      PrintFormat("Skip: lot %.4f < min %.4f (risque %.2f trop faible pour ce stop)", lots, vmin, riskMoney);
+      PrintFormat("Skip: lot %.4f < min %.4f (risk %.2f too small for this stop)", lots, vmin, riskMoney);
       return 0;
    }
    return MathMin(lots, vmax);
@@ -157,7 +157,7 @@ bool MarginOK(ENUM_ORDER_TYPE type, double lots, double price)
 void OnTick()
 {
    datetime bt = iTime(_Symbol, _Period, 0);
-   if(bt == lastBar) return;          // close-only : une evaluation par nouvelle barre
+   if(bt == lastBar) return;          // close-only: one evaluation per new bar
    lastBar = bt;
 
    int need = MathMax(InpRiseBars, InpExhBars) + 3;
@@ -169,7 +169,7 @@ void OnTick()
    if(CopyBuffer(hADX, 2, 0, need, mdi) < need) return;   // -DI
    if(CopyBuffer(hATR, 0, 0, need, atr) < need) return;
 
-   // Suivi equity (options 2 et 3), une fois par barre
+   // Equity tracking (options 2 and 3), once per bar
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);
    if(eq > eqPeak)
    {
@@ -181,35 +181,35 @@ void OnTick()
 
    ulong ticket;
    if(HasPosition(ticket)) ManagePosition(ticket, adx, pdi, mdi, atr);
-   else GlobalVariablesDeleteAll(GVPrefix());   // nettoie les etats de positions fermees
+   else GlobalVariablesDeleteAll(GVPrefix());   // clean up closed-position states
 
-   if(HasPosition(ticket)) return;              // une seule position a la fois
+   if(HasPosition(ticket)) return;              // one position at a time
    if(!SessionOK()) return;
    if(InpMaxSpreadPts > 0 && SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > InpMaxSpreadPts) return;
 
-   // Garde : ouverture interdite par le broker (close-only, desactive...) -> 1 seul message par jour
+   // Guard: opening forbidden by broker (close-only, disabled...) -> 1 message per day
    if(SymbolInfoInteger(_Symbol, SYMBOL_TRADE_MODE) != SYMBOL_TRADE_MODE_FULL)
    {
       static datetime warned = 0;
       if(TimeCurrent() - warned > 86400)
       {
-         PrintFormat("Ouverture de position interdite sur %s (trade mode = %d)", _Symbol, (int)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_MODE));
+         PrintFormat("Position opening forbidden on %s (trade mode = %d)", _Symbol, (int)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_MODE));
          warned = TimeCurrent();
       }
       return;
    }
 
-   // Option 6b : pas de nouvelle entree sur la barre de cloture totale
+   // Option 6b: no new entry on the full-close bar
    if(InpUseUSFlat)
    {
       MqlDateTime tn; TimeToStruct(TimeCurrent(), tn);
       if(tn.hour == InpUSFlatHour) return;
    }
 
-   // Option 3 : plafond de perte journalier
+   // Option 3: daily loss cap
    if(InpUseDailyLoss && dayEq > 0 && eq < dayEq * (1.0 - InpDailyLossPct / 100.0)) return;
 
-   // Option 5 : filtre de volatilite (ATR rapide / ATR lent)
+   // Option 5: volatility filter (fast ATR / slow ATR)
    if(InpUseVolFilter)
    {
       double aslow[];
@@ -218,12 +218,12 @@ void OnTick()
       if(atr[1] / aslow[0] < InpVolMinRatio) return;
    }
 
-   // Condition A : momentum (ADX > seuil et en hausse depuis N clotures)
+   // Condition A: momentum (ADX > threshold and rising for N closes)
    if(!(adx[1] > InpADXEntry)) return;
    for(int k = 1; k <= InpRiseBars; k++)
       if(!(adx[k] > adx[k + 1])) return;
 
-   // Condition B : direction
+   // Condition B: direction
    int dir = 0;
    if(pdi[1] > mdi[1] + InpDISpread)      dir = 1;
    else if(mdi[1] > pdi[1] + InpDISpread) dir = -1;
@@ -235,7 +235,7 @@ void OnTick()
    double minStop = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
    if(dist <= 0 || dist < minStop) return;
 
-   // Options 1 et 2 : multiplicateur de risque (se cumulent)
+   // Options 1 and 2: risk multiplier (they stack)
    double riskMult = 1.0;
    if(InpUseADXScale && adx[1] < InpADXScaleThr) riskMult *= InpADXScaleMult;
    if(InpUseEquityDD && eqPeak > 0 && eq < eqPeak * (1.0 - InpEqDDPct / 100.0)) riskMult *= InpEqDDMult;
@@ -243,7 +243,7 @@ void OnTick()
    double lots = CalcLots(dist, riskMult);
    if(lots <= 0) return;
    ENUM_ORDER_TYPE ot = (dir == 1) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
-   if(!MarginOK(ot, lots, price)) { Print("Skip: marge insuffisante"); return; }
+   if(!MarginOK(ot, lots, price)) { Print("Skip: insufficient margin"); return; }
 
    sl = NormalizeDouble(sl, _Digits);
    if(dir == 1) trade.Buy(lots, _Symbol, 0, sl, 0, "ADX_DMI");
@@ -261,26 +261,26 @@ void ManagePosition(ulong ticket, const double &adx[], const double &pdi[], cons
    ulong  id     = (ulong)PositionGetInteger(POSITION_IDENTIFIER);
    string gv     = GVName(id);
 
-   // 1) Perte de tendance
+   // 1) Trend loss
    if(adx[1] < InpADXExit) { trade.PositionClose(ticket); return; }
-   // 2) Flip de direction
+   // 2) Direction flip
    if((isLong && pdi[1] < mdi[1]) || (!isLong && mdi[1] < pdi[1])) { trade.PositionClose(ticket); return; }
 
-   // 3) Exhaustion : sortie partielle puis Chandelier sur le reste
+   // 3) Exhaustion: partial exit then Chandelier on the remainder
    bool exhausted = GlobalVariableCheck(gv);
    double c1 = iClose(_Symbol, _Period, 1);
-   // Option 6b : cloture totale a l'heure choisie (OFF par defaut)
+   // Option 6b: full close at the chosen hour (OFF by default)
    MqlDateTime tm; TimeToStruct(TimeCurrent(), tm);
    if(InpUseUSFlat && tm.hour == InpUSFlatHour) { trade.PositionClose(ticket); return; }
 
-   // Options 6 / 6c : break-even (avant la session US et/ou a toute heure), uniquement si le stop est
-   // encore du mauvais cote de l'entree. Si les deux sont actives, a l'heure US on prend le seuil le plus bas.
+   // Options 6 / 6c: break-even (before US session and/or any hour), only if the stop is
+   // still on the wrong side of entry. If both are active, at the US hour take the lowest threshold.
    double beR = DBL_MAX;
    if(InpUseBEAll) beR = InpBEAllMinR;
    if(InpUseUSProtect && tm.hour == InpUSProtectHour) beR = MathMin(beR, InpUSProtectMinR);
    if(beR < DBL_MAX)
    {
-      double Rinit = isLong ? (open - sl) : (sl - open);        // > 0 tant que le SL n'a pas atteint BE
+      double Rinit = isLong ? (open - sl) : (sl - open);        // > 0 while the SL has not reached BE
       double gain  = isLong ? (c1 - open) : (open - c1);
       if(Rinit > 0 && gain >= beR * Rinit)
       {
@@ -293,7 +293,7 @@ void ManagePosition(ulong ticket, const double &adx[], const double &pdi[], cons
       }
    }
 
-   // Option 4 : sortie sur stagnation (avant l'exhaustion, le SL est encore le stop initial)
+   // Option 4: stagnation exit (before exhaustion, SL is still the initial stop)
    if(InpUseStagnation && !exhausted)
    {
       datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
@@ -316,13 +316,13 @@ void ManagePosition(ulong ticket, const double &adx[], const double &pdi[], cons
          double vmin = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
          double pv = MathFloor(vol * InpPartialPct / 100.0 / step) * step;
          if(pv >= vmin && (vol - pv) >= vmin) trade.PositionClosePartial(ticket, pv);
-         // si 1 seul contrat (non divisible) : pas de partiel, le Chandelier gere la totalite
+         // if only 1 contract (not divisible): no partial, Chandelier manages the whole position
          GlobalVariableSet(gv, 1);
          exhausted = true;
       }
    }
 
-   // 4) Chandelier : plus haut/bas CLOSE sur N barres -/+ x ATR (le SL ne recule jamais)
+   // 4) Chandelier: highest/lowest CLOSE over N bars -/+ x ATR (SL never moves back)
    if(exhausted)
    {
       double cl[];
@@ -346,9 +346,9 @@ void ManagePosition(ulong ticket, const double &adx[], const double &pdi[], cons
 //+------------------------------------------------------------------+
 
 //+------------------------------------------------------------------+
-//| Critere d'optimisation (choisir "Custom max" dans le testeur)    |
-//| score = Sharpe x racine(nb trades) / (1 + DD equity % / 10)      |
-//| Rejette : < 100 trades, profit <= 0, facteur de profit <= 1      |
+//| Optimisation criterion (choose "Custom max" in the tester)       |
+//| score = Sharpe x sqrt(nb trades) / (1 + equity DD % / 10)        |
+//| Rejects: < 100 trades, profit <= 0, profit factor <= 1           |
 //+------------------------------------------------------------------+
 double OnTester()
 {

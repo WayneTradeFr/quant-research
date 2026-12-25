@@ -1,78 +1,78 @@
 # USTEC Session Range Breakout — USTEC M15
 
-Stratégie de cassure de range de session sur CFD Nasdaq 100 (USTEC), un EA à deux fenêtres, codée en MQL5. **Statut : rejetée à l'ablation en in-sample, jamais testée en OOS.**
+My session range breakout strategy on the Nasdaq 100 CFD (USTEC), one EA with two windows, coded in MQL5. **Status: rejected at the ablation stage in-sample, never tested out-of-sample.**
 
-> **EN summary** — Session range breakout on USTEC M15, two windows (Asian range broken at the European open; US opening range broken intraday), in-sample 2019-2022 only. Both windows looked profitable (A: 674 trades, PF 1.097, +0.029R; B: 828 trades, PF 1.068, +0.019R) — but a random-direction ablation with identical timing, stops and exits came within **0.02–0.04R** of the real signal, far from the pre-registered 0.10R gap. The profit came from stop geometry and index drift, not from the breakout direction. **Rejected without optimisation; the 2023-2026 out-of-sample was never touched.**
+> **Summary** — Session range breakout on USTEC M15, two windows (Asian range broken at the European open; US opening range broken intraday), in-sample 2019-2022 only. Both windows looked profitable (A: 674 trades, PF 1.097, +0.029R; B: 828 trades, PF 1.068, +0.019R) — but a random-direction ablation with identical timing, stops and exits came within **0.02–0.04R** of the real signal, far from my pre-registered 0.10R gap. The profit came from stop geometry and index drift, not from the breakout direction. **I rejected it without optimisation; the 2023-2026 out-of-sample was never touched.**
 
-## Idée
+## Idea
 
-Le range formé pendant une session calme casse dans le sens du flux de la session suivante. Deux variantes du même EA, testées avec protocole et seuil identiques ; on garde celle qui survit, ou aucune. Position fermée dans la journée : aucun swap overnight (leçon du mean reversion USTEC).
+My hypothesis: the range formed during a quiet session breaks in the direction of the next session's flow. Two variants of the same EA, tested with an identical protocol and threshold; I keep whichever survives, or neither. Positions closed within the day: no overnight swap (my lesson from USTEC mean reversion).
 
-## Logique (version testée)
+## Logic (tested version)
 
-- **Fenêtre A — range asiatique** : range de la nuit, ordres stop aux bornes armés pour le flux européen, sortie forcée avant l'ouverture du cash US.
-- **Fenêtre B — ORB US** : range des 30 premières minutes du cash US (16h30-17h00 serveur), ordres stop aux bornes valables jusqu'à 19h00 serveur, sortie forcée 22h00 serveur.
-- **Règles communes** : buffer aux bornes, filtre de largeur du range en multiple d'ATR14 H1, stop au côté opposé du range, pas de TP, un trade par jour, annulation du côté opposé dès remplissage.
-- **Sizing** : risque 0,5 % d'equity, lots plafonnés, magic et commentaires distincts par fenêtre.
-- Heures serveur IC Markets (GMT+2, GMT+3 pendant le DST US) : ouverture du cash US à 16h30 serveur toute l'année.
+- **Window A — Asian range**: overnight range, stop orders at the bounds armed for the European flow, forced exit before the US cash open.
+- **Window B — US ORB**: range of the first 30 minutes of the US cash session (16:30-17:00 server time), stop orders at the bounds valid until 19:00 server time, forced exit at 22:00 server time.
+- **Common rules**: buffer at the bounds, range-width filter as a multiple of H1 ATR14, stop on the opposite side of the range, no TP, one trade per day, opposite side cancelled as soon as one side fills.
+- **Sizing**: 0.5% equity risk, capped lots, distinct magic numbers and comments per window.
+- IC Markets server times (GMT+2, GMT+3 during US DST): US cash open at 16:30 server time all year.
 
-Code et fichier `.set` non publiés dans ce dépôt à ce stade ; paramètres déterminants ci-dessus.
+I have not published the code or the `.set` file in this repository at this stage; the determining parameters are above.
 
-## Protocole de test
+## Test protocol
 
-- **IS du 2019-01-01 au 2022-12-31**, run 0 paramètres par défaut pour chaque fenêtre.
-- **Seuil écrit avant les résultats** : espérance IS ≤ −0,05R → variante rejetée.
-- **Ablation décisive** : direction aléatoire (5 seeds), mêmes horaires, stops et sorties. La vraie cassure doit battre la moyenne des seeds d'au moins 0,10R.
-- OOS 2023-2026 réservé à un unique passage si critères IS remplis. Non atteint, OOS intact.
-- Données : IC Markets (EU) Demo, USTEC M15, ticks réels, qualité d'historique 99 %. Dépôt initial 100 000 USD, levier 1:100. Commission 0 dans le testeur.
+- **IS from 2019-01-01 to 2022-12-31**, run 0 with default parameters for each window.
+- **Threshold written before the results**: IS expectancy ≤ −0.05R → variant rejected.
+- **Decisive ablation**: random direction (5 seeds), same times, stops and exits. The real breakout must beat the seed average by at least 0.10R.
+- OOS 2023-2026 reserved for a single pass if the IS criteria were met. Not reached, OOS intact.
+- Data: IC Markets (EU) Demo, USTEC M15, real ticks, 99% history quality. Initial deposit 100,000 USD, 1:100 leverage. Commission 0 in the tester.
 
-Détail de protocole pour B : les bornes de largeur initiales (0,3–2,0×ATR14 H1) filtraient 64 % des jours — la borne haute était sous le ratio médian observé (2,25). Elles ont été recalibrées sur les percentiles 5/95 du ratio mesuré en IS, **sans regarder le PnL** (1,35–3,70), puis le vrai run 0 relancé. Corriger un filtre qui rend le test non représentatif n'est pas optimiser ; choisir la borne qui maximise le profit l'aurait été.
+Protocol detail for B: the initial width bounds (0.3–2.0×H1 ATR14) filtered out 64% of days — the upper bound was below the observed median ratio (2.25). I recalibrated them on the 5th/95th percentiles of the ratio measured in-sample, **without looking at the PnL** (1.35–3.70), then reran the real run 0. Correcting a filter that makes the test unrepresentative is not optimising; choosing the bound that maximises profit would have been.
 
-## Résultats (IS 2019-2022, run 0)
+## Results (IS 2019-2022, run 0)
 
-| Métrique | A — range asiatique | B — ORB US (bornes recalibrées) |
+| Metric | A — Asian range | B — US ORB (recalibrated bounds) |
 |---|---|---|
 | Positions | 674 | 828 |
-| Profit net | +5 187 USD | +8 328 USD |
-| Profit factor | 1,097 | 1,068 |
-| Espérance par position | +0,029R | +0,019R |
-| Positions gagnantes | 50,0 % | 47,1 % |
-| Gain moyen / perte moyenne | 174 USD / −158 USD | 335 USD / −280 USD |
-| Drawdown max | 3,8 % | 6,7 % |
-| Concentration | −3 733 USD sans les 10 meilleurs | ≈ 0 sans les 5 meilleurs |
+| Net profit | +5,187 USD | +8,328 USD |
+| Profit factor | 1.097 | 1.068 |
+| Expectancy per position | +0.029R | +0.019R |
+| Winning positions | 50.0% | 47.1% |
+| Average win / average loss | 174 USD / −158 USD | 335 USD / −280 USD |
+| Max drawdown | 3.8% | 6.7% |
+| Concentration | −3,733 USD without the 10 best | ≈ 0 without the 5 best |
 
-### Ablation direction aléatoire (5 seeds)
+### Random-direction ablation (5 seeds)
 
-| | Vraie cassure | Moyenne des seeds | Écart |
+| | Real breakout | Seed average | Gap |
 |---|---|---|---|
-| A | +7,70 USD/trade | −3,73 USD/trade (−2 060 USD net) | ≈ 0,04R |
-| B | +10,06 USD/trade | +2,56 USD/trade (+2 110 USD net) | ≈ 0,02R |
+| A | +7.70 USD/trade | −3.73 USD/trade (−2,060 USD net) | ≈ 0.04R |
+| B | +10.06 USD/trade | +2.56 USD/trade (+2,110 USD net) | ≈ 0.02R |
 
-Critère exigé : ≥ 0,10R. En fenêtre A, deux seeds aléatoires battent même la vraie stratégie en net.
+Required criterion: ≥ 0.10R. In window A, two random seeds even beat my real strategy in net terms.
 
-### Par année (B, net)
+### By year (B, net)
 
-![P&L annuel](annual_pnl.svg)
+![Annual P&L](annual_pnl.svg)
 
-| Année | A : positions / net | B : positions / net |
+| Year | A: positions / net | B: positions / net |
 |---|---|---|
-| 2019 | 166 / +92 USD | 196 / +2 429 USD |
-| 2020 | 149 / +654 USD | 198 / +1 255 USD |
-| 2021 | 171 / +519 USD | 211 / +3 747 USD |
-| 2022 | 188 / +3 922 USD | 223 / +897 USD |
+| 2019 | 166 / +92 USD | 196 / +2,429 USD |
+| 2020 | 149 / +654 USD | 198 / +1,255 USD |
+| 2021 | 171 / +519 USD | 211 / +3,747 USD |
+| 2022 | 188 / +3,922 USD | 223 / +897 USD |
 
-## Coûts
+## Costs
 
-- **Swap quasi nul par construction** (0 USD en A, −31 USD en B) : positions fermées le jour même.
-- **Commission : 0 USD** dans le testeur. Spread : celui du broker, déjà dans les prix d'exécution — y compris aux bornes du range, là où les faux breakouts paient le spread deux fois.
+- **Swap near zero by construction** (0 USD in A, −31 USD in B): positions closed the same day.
+- **Commission: 0 USD** in the tester. Spread: the broker's, already in the execution prices — including at the range bounds, where false breakouts pay the spread twice.
 
 ## Verdict
 
-**Rejetée à l'ablation**, malgré un PF > 1 et un net positif sur les deux fenêtres. L'essentiel du résultat vient de la géométrie (stop large, sortie temps, horaires) et de la dérive de l'indice sur 2019-2022, pas de la direction choisie par la cassure. Sans l'ablation, ces variantes auraient eu l'air « prometteuses » et auraient consommé l'OOS. Aucune optimisation.
+**Rejected at the ablation stage**, despite a PF > 1 and a positive net on both windows. Most of the result comes from the geometry (wide stop, time exit, session times) and from the index's drift over 2019-2022, not from the direction chosen by the breakout. Without the ablation, these variants would have looked "promising" and would have consumed the OOS. No optimisation.
 
-## Limites (à lire avant toute conclusion)
+## Limitations (read before drawing any conclusion)
 
-1. **IS uniquement** : « pas d'edge de cassure démontré sur 2019-2022 », pas une preuve d'absence définitive.
-2. **Concentration forte** : le net disparaît sans les 5-10 meilleurs trades, profil fragile même avant l'ablation.
-3. **Un seul broker, un seul flux** ; le spread réel aux bornes en ouverture US serait probablement pire que le testeur.
-4. Code et `.set` non publiés : reproduction exacte impossible depuis ce dépôt seul.
+1. **IS only**: "no breakout edge demonstrated over 2019-2022", not proof of a definitive absence.
+2. **Strong concentration**: the net disappears without the 5-10 best trades, a fragile profile even before the ablation.
+3. **One broker, one feed**; the real spread at the bounds at the US open would probably be worse than in the tester.
+4. Code and `.set` not published: exact reproduction is impossible from this repository alone.
