@@ -13,10 +13,10 @@
 <text x="380" y="290.0" fill="#e6edf3" font-family="sans-serif" font-size="13">+0.020</text>
 <rect x="435" y="340" width="45" height="77.00000000000001" fill="#f85149"/>
 <text x="435" y="433.0" fill="#e6edf3" font-family="sans-serif" font-size="13">-0.035</text>
-<text x="380" y="382" fill="#e6edf3" font-family="sans-serif" font-size="14">INCERTAIN</text>
+<text x="380" y="382" fill="#e6edf3" font-family="sans-serif" font-size="14">UNCERTAIN</text>
 <rect x="590" y="340" width="45" height="48.4" fill="#58a6ff"/>
 <text x="590" y="404.4" fill="#e6edf3" font-family="sans-serif" font-size="13">-0.022</text>
 <rect x="645" y="340" width="45" height="165.0" fill="#f85149"/>
 <text x="645" y="521.0" fill="#e6edf3" font-family="sans-serif" font-size="13">-0.075</text>
-<text x="590" y="382" fill="#e6edf3" font-family="sans-serif" font-size="14">REMPLISSAGE</text>
+<text x="590" y="382" fill="#e6edf3" font-family="sans-serif" font-size="14">FILLER</text>
 <text x="90" y="395" fill="#8b949e" font-family="sans-serif" font-size="13">Blue: Claude predicted mean E. Red: realized spec-run mean E. IS 2018-2022, costs included.</text></svg>
