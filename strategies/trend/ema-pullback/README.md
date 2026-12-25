@@ -108,7 +108,12 @@ the replication: 2020 carries the sample, 2021–2022 give it back, and
 +0.030R at t = 0.63 is far below my +0.10R / t ≥ 2.5 gate. My MT5 export
 and my Python replication disagree on level (+0.030R vs +0.003R, 214 vs
 176 trades/year — broker ticks, swap, and the break-even difference above)
-and agree on the verdict.
+and agree on the verdict. I read the win-rate gap the same way (45.2% in my
+MT5 export vs 31.9% in my Python replication): it is part of that same
+declared route difference — broker ticks, swap, break-even trigger and my
+intrabar-entry approximation — not independent evidence for or against the
+EA, and my verdict rests on expectancy, where both routes agree it is
+essentially zero.
 
 
 ## My protocol

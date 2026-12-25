@@ -1,75 +1,75 @@
 # USTEC VWAP Pullback — USTEC M15
 
-Pullback vers le VWAP de session dans une tendance intraday, sur CFD Nasdaq 100 (USTEC), codé en MQL5. **Statut : rejetée après validation hors échantillon.**
+I coded this MQL5 pullback toward the session VWAP in an intraday trend, on the Nasdaq 100 CFD (USTEC). **Status: rejected after out-of-sample validation.**
 
-> **EN summary** — Session-VWAP pullback continuation on USTEC M15, with built-in ablations (random direction, no VWAP slope, simple session mean, simplified combination). In-sample 2018-2022 was positive in every directional mode (+0.034R to +0.043R per position, ~200-250 trades/year), the first USTEC family here to clear its IS gates. A 5-mode optimisation with forward validation then collapsed out of sample: median OOS expectancy −0.016R to −0.024R in every mode, zero positive OOS passes for the three main modes, IS→OOS correlation −0.32, and random direction did as well as the signal. **Rejected: the IS edge was a 2020-2022 regime edge and does not survive the next regime.**
+> **Summary** — I tested a session-VWAP pullback continuation on USTEC M15, with built-in ablations (random direction, no VWAP slope, simple session mean, simplified combination). In-sample 2018-2022 was positive in every directional mode (+0.034R to +0.043R per position, ~200-253 trades/year depending on mode): the first USTEC family here to clear my IS frequency and expectancy gates — but not every gate I wrote, since the gap against random direction (+0.055R) stayed below the ≥ 0.10R I required and the simplified mode failed its ≥ +0.05R criterion. A 5-mode optimisation with forward validation then collapsed out of sample: median OOS expectancy −0.016R to −0.024R in every mode, zero positive OOS passes for the three main modes, IS→OOS correlation −0.32, and random direction did as well as the signal. **Rejected: the IS edge was a 2020-2022 regime edge and does not survive the next regime.**
 
-## Idée
+## Idea
 
-Dans une tendance intraday établie, le VWAP de session ancré à l'ouverture du cash US agit comme prix moyen d'exécution des participants. Un repli qui approche le VWAP sans le perdre, puis repart dans le sens de la tendance, signalerait que les acheteurs (resp. vendeurs) défendent ce niveau. Mécanisme distinct des trois familles USTEC déjà rejetées dans ce dépôt : dip-buy z-score, session range breakout, last-30 momentum.
+In an established intraday trend, the session VWAP anchored at the US cash open acts as the participants' average execution price. A pullback that approaches the VWAP without losing it, then sets off again in the direction of the trend, would signal that buyers (resp. sellers) are defending that level. A mechanism distinct from the three USTEC families I have already rejected in this repository: dip-buy z-score, session range breakout, last-30 momentum.
 
-## Logique (version testée)
+## Logic (version I tested)
 
-- **VWAP de session** ancré à 16h30 serveur (ouverture cash US 9h30 ET, serveur IC Markets GMT+2/+3), prix typique pondéré par tick volume, barres M15 clôturées. Décisions sur barre clôturée, entrée à l'ouverture suivante.
-- **Tendance** : prix du bon côté du VWAP et pente du VWAP sur 4 barres dans le même sens.
-- **Repli tenu** : la barre précédente approche le VWAP à 0,25×ATR14(M15) près sans clôturer de l'autre côté ; **reprise** : clôture au-delà de l'extrême de la barre de repli, dans le sens.
-- **Bornes** : pas d'entrée si le prix est à plus de 1,5×ATR du VWAP ; entrées 17h30-21h15 serveur, max 2/jour, cooldown 4 barres, une position à la fois.
-- **Sorties** : stop au-delà de l'extrême du repli, distance bornée [0,8 ; 2,0]×ATR14(M15), TP 1,6R, SL et TP en ordres en attente, flat forcé 22h55 serveur, jamais overnight en intention.
-- **Sizing** : risque nominal 0,5 % d'equity, plafond 5 lots (plafond liant sur 94-95 % des trades, voir Limites).
-- **Ablations intégrées** (`InpMode`) : 0 = complet ; 1 = direction aléatoire seedée ; 2 = sans filtre de pente ; 3 = moyenne simple des prix typiques au lieu du VWAP pondéré volume ; 4 = combinaison simplifiée (sans pente + moyenne simple), ajoutée après les ablations 2 et 3.
+- **Session VWAP** anchored at 16:30 server time (US cash open 9:30 ET, IC Markets server GMT+2/+3), typical price weighted by tick volume, closed M15 bars. I decide on a closed bar and enter at the next open.
+- **Trend**: price on the right side of the VWAP and VWAP slope over 4 bars in the same direction.
+- **Held pullback**: the previous bar approaches the VWAP to within 0.25×ATR14(M15) without closing on the other side; **resumption**: close beyond the extreme of the pullback bar, in the trend direction.
+- **Bounds**: no entry if price is more than 1.5×ATR from the VWAP; entries 17:30-21:15 server time, max 2/day, 4-bar cooldown, one position at a time.
+- **Exits**: stop beyond the pullback extreme, distance bounded to [0.8 ; 2.0]×ATR14(M15), TP 1.6R, SL and TP as pending orders, forced flat at 22:55 server time, never overnight by intention.
+- **Sizing**: nominal risk 0.5% of equity, 5-lot cap (cap binding on 94-95% of trades, see Limits).
+- **Built-in ablations** (`InpMode`): 0 = full; 1 = seeded random direction; 2 = no slope filter; 3 = simple mean of typical prices instead of the volume-weighted VWAP; 4 = simplified combination (no slope + simple mean), added after ablations 2 and 3.
 
-Code et fichier `.set` non publiés dans ce dépôt à ce stade ; paramètres déterminants ci-dessus.
+Code and `.set` file not published in this repository at this stage; the determining parameters are above.
 
-## Protocole de test
+## Test protocol
 
-- **IS 2018-01-01 → 2022-12-31**, run 0 paramètres par défaut, puis ablations. Gates écrits avant les résultats : rejet si espérance IS ≤ −0,05R, < 400 trades, ou espérance sans les 10 meilleurs ≤ −0,05R ; écart ≥ 0,10R exigé contre la direction aléatoire.
-- **Optimisation** des 3 paramètres prévus (tolérance de repli 0,15-0,40 ATR, borne de distance 1,0-2,5 ATR, TP 1,0-2,4R) sur les 5 modes, 156 passes génétiques, avec **forward OOS** (période totale 2018.01.01-2026.12.01). Critères OOS pré-écrits : espérance ≥ +0,10R, PF ≥ 1,20, ≥ 100 trades, positif sans les 10 meilleurs.
-- Données : IC Markets (EU) Demo, USTEC M15, ticks réels, qualité d'historique 99 %. Dépôt initial 100 000 USD, levier 1:100, compte spread seul (commission 0).
+- **IS 2018-01-01 → 2022-12-31**, run 0 with default parameters, then ablations. Gates I wrote before the results: rejection if IS expectancy ≤ −0.05R, < 400 trades, or expectancy without the 10 best ≤ −0.05R; a gap of ≥ 0.10R required against random direction.
+- **Optimisation** of the 3 planned parameters (pullback tolerance 0.15-0.40 ATR, distance bound 1.0-2.5 ATR, TP 1.0-2.4R) across the 5 modes, 156 genetic passes, with **forward OOS** (total period 2018.01.01-2026.12.01; the exact forward split date is not recorded in my notes for this article). Declared ambiguity: my notes record "156 genetic passes" without stating whether that is the total across the 5 modes or the count per mode, so I report the pass counts as recorded and do not build any rate on a denominator I cannot verify. My pre-written OOS criteria: expectancy ≥ +0.10R, PF ≥ 1.20, ≥ 100 trades, positive without the 10 best.
+- Data: IC Markets (EU) Demo, USTEC M15, real ticks, 99% history quality. Initial deposit 100,000 USD, 1:100 leverage, spread-only account (commission 0).
 
-## Résultats IS (2018-2022, défauts)
+## IS results (2018-2022, defaults)
 
-| Mode | Positions | Profit net | PF | DD max | Espérance |
+| Mode | Positions | Net profit | PF | Max DD | Expectancy |
 |---|---|---|---|---|---|
-| 0 complet | 1 010 | +15 333 USD | 1,141 | 5,65 % | +0,0339R |
-| 1 direction aléatoire (5 seeds, moy.) | ~1 000 | −2 250 USD | ~0,98 | — | −0,0213R |
-| 2 sans pente | 1 208 | +25 545 USD | 1,188 | 8,38 % | +0,0427R |
-| 3 moyenne simple | 1 077 | +19 045 USD | 1,169 | 5,67 % | +0,0420R |
-| 4 simplifié (2+3) | 1 267 | +23 524 USD | 1,166 | 8,63 % | +0,0351R |
+| 0 full | 1,010 | +15,333 USD | 1.141 | 5.65% | +0.0339R |
+| 1 random direction (5 seeds, avg.) | ~1,000 | −2,250 USD | ~0.98 | — | −0.0213R |
+| 2 no slope | 1,208 | +25,545 USD | 1.188 | 8.38% | +0.0427R |
+| 3 simple mean | 1,077 | +19,045 USD | 1.169 | 5.67% | +0.0420R |
+| 4 simplified (2+3) | 1,267 | +23,524 USD | 1.166 | 8.63% | +0.0351R |
 
-Lecture IS : gates de fréquence (~200-250 trades/an) et d'espérance passés, sans les 10 meilleurs encore positif. Mais l'écart contre la direction aléatoire (+0,055R) reste sous les 0,10R exigés, les écarts entre modes (~0,008R) sont très inférieurs à l'erreur standard (~0,035R), et le mode 4 échoue à son critère pré-écrit (≥ +0,05R). Surtout, concentration temporelle extrême : 2022 fournit 72-89 % de la somme des R, 2018-2019 est négatif.
+My IS reading: frequency gates (~200-253 trades/year depending on mode, mode 4 the highest at ~253/year) and expectancy gates passed, still positive without the 10 best. But the gap against random direction (+0.055R) stays below the 0.10R I required, the gaps between modes (~0.008R) are far below the standard error (~0.035R), and mode 4 fails its pre-written criterion (≥ +0.05R). Above all, extreme temporal concentration: 2022 provides 72-89% of the sum of R, 2018-2019 is negative.
 
-### Par année (mode 2, le meilleur en IS)
+### By year (mode 2, the best in IS)
 
-![P&L annuel](annual_pnl.svg)
+![Annual P&L](annual_pnl.svg)
 
-| Année | Positions | Profit net | Espérance |
+| Year | Positions | Net profit | Expectancy |
 |---|---|---|---|
-| 2018 | 240 | −1 621 USD | −0,021R |
-| 2019 | 235 | −1 955 USD | −0,103R |
-| 2020 | 251 | +8 506 USD | +0,064R |
-| 2021 | 236 | +4 632 USD | +0,117R |
-| 2022 | 246 | +15 984 USD | +0,151R |
+| 2018 | 240 | −1,621 USD | −0.021R |
+| 2019 | 235 | −1,955 USD | −0.103R |
+| 2020 | 251 | +8,506 USD | +0.064R |
+| 2021 | 236 | +4,632 USD | +0.117R |
+| 2022 | 246 | +15,984 USD | +0.151R |
 
-Longs et shorts positifs en IS (mode 2 : +0,052R / +0,030R) : pas un simple drift long. Sorties : ~48 % au stop (−1R), ~27 % au TP (+1,6R), ~25 % en sortie temps (+0,33R en moyenne).
+Longs and shorts positive in IS (mode 2: +0.052R / +0.030R): not a simple long drift. Exits: ~48% at the stop (−1R), ~27% at the TP (+1.6R), ~25% on time exit (+0.33R on average).
 
-## Résultats OOS (forward, optimisation 5 modes)
+## OOS results (forward, 5-mode optimisation)
 
-Aucun mode n'est rentable hors échantillon. Médianes des 156 passes : mode 0 −0,024R, mode 2 −0,018R, mode 3 −0,017R, mode 4 −0,016R, direction aléatoire −0,016R. Zéro passe positive en OOS pour les modes 0, 2 et 3 ; 3 passes sur 156 positives en IS et en OOS, dont 2 en direction aléatoire. Corrélation IS→OOS : −0,32. Les meilleures configurations IS s'effondrent : mode 0 +0,107R → −0,059R, mode 3 +0,098R → −0,062R, mode 2 +0,073R → −0,012R (PF OOS 0,990). L'optimisation IS pousse la borne de distance petite et le TP grand, exactement ce qui meurt en OOS ; les configurations les moins mauvaises dehors ont une borne large et un TP ~2,0R, sans devenir positives.
+No mode is profitable out of sample. Medians of the 156 recorded passes (see the declared ambiguity on that count in my protocol above): mode 0 −0.024R, mode 2 −0.018R, mode 3 −0.017R, mode 4 −0.016R, random direction −0.016R. Zero positive OOS passes for modes 0, 2 and 3; 3 passes out of 156 recorded as positive in IS and in OOS, 2 of them in random direction. IS→OOS correlation: −0.32. The best IS configurations collapse: mode 0 +0.107R → −0.059R, mode 3 +0.098R → −0.062R, mode 2 +0.073R → −0.012R (OOS PF 0.990). IS optimisation pushes the distance bound small and the TP large, exactly what dies in OOS; the least-bad configurations out of sample have a wide bound and a TP of ~2.0R, without becoming positive.
 
-## Coûts
+## Costs
 
-- **Spread** : 1,02 pt en moyenne aux entrées, coût moyen **0,032-0,034R par trade**, déjà dans les prix d'exécution — environ 45 % de l'edge brut IS. En années calmes (stop médian ~20 pts en 2019 contre ~75 pts en 2022), le même spread pèse 3 à 4 fois plus en R.
-- **Commission** : 0 USD (compte spread seul).
-- **Swap** : −102 USD (mode 0) / −40 USD (mode 2) au lieu de 0 : 3 trades entrés un 31 décembre, marché fermé avant l'heure de flat, tenus par-dessus le Nouvel An. Bug documenté, correctif identifié, sans effet sur le verdict.
+- **Spread**: 1.02 pt on average at entries, average cost **0.032-0.034R per trade**, already in the execution prices — about 45% of the gross IS edge. In quiet years (median stop ~20 pts in 2019 vs ~75 pts in 2022), the same spread weighs 3 to 4 times more in R.
+- **Commission**: 0 USD (spread-only account).
+- **Swap**: −102 USD (mode 0) / −40 USD (mode 2) instead of 0: 3 trades entered on a December 31, market closed before the flat time, held over the New Year. A documented bug, fix identified, with no effect on the verdict.
 
 ## Verdict
 
-**Rejetée.** Première famille USTEC positive en IS dans ce dépôt, et c'est précisément ce qui la rend instructive : un IS propre, des ablations, une fréquence confortable et des gates passés ne suffisent pas quand l'edge est un edge de régime (2020-2022 : volatilité et persistance intraday). Hors échantillon, le signal fait aussi bien que le hasard. Pas de forward test, pas de sélection de configuration sur l'OOS, pas de variante de secours.
+**Rejected.** The first USTEC family positive in IS in this repository, and that is precisely what makes it instructive: a clean IS, ablations, a comfortable frequency and frequency/expectancy gates passed — though not my random-direction gap gate — are not enough when the edge is a regime edge (2020-2022: intraday volatility and persistence). Out of sample, my signal does as well as chance. No forward test, no configuration selection on the OOS, no rescue variant.
 
-## Limites (à lire avant toute conclusion)
+## Limits (read before any conclusion)
 
-1. **Plafond de lots liant** : 5 lots sur 94-95 % des trades, risque réel moyen ~0,21 % d'equity au lieu de 0,5 %. Le R (distance réelle au stop) reste valide ; profits et drawdowns en dollars sont sous-dimensionnés d'un facteur ~2,3 par rapport au risque visé. Le PF en R du mode 2 est de 1,09, contre 1,19 en dollars.
-2. **Tick volume CFD** : le VWAP pondéré utilise un proxy de volume ; l'ablation mode 3 montre que la pondération n'apportait rien en IS.
-3. **Optimisation génétique** : 156 passes échantillonnées, pas la grille complète ; les pics IS sont donc encore plus suspects que des maxima de grille exhaustive.
-4. **Un seul broker, un seul flux** ; spread réel possiblement pire que le testeur, ce qui aggraverait un edge déjà négatif en OOS.
-5. Code et `.set` non publiés : reproduction exacte impossible depuis ce dépôt seul.
+1. **Binding lot cap**: 5 lots on 94-95% of trades, average real risk ~0.21% of equity instead of 0.5%. R (real distance to the stop) stays valid; dollar profits and drawdowns are undersized by a factor of ~2.3 relative to the targeted risk. Mode 2's PF in R is 1.09, against 1.19 in dollars.
+2. **CFD tick volume**: the weighted VWAP uses a volume proxy; the mode 3 ablation shows the weighting added nothing in IS.
+3. **Genetic optimisation**: 156 sampled passes as recorded (total vs per-mode ambiguity declared in my protocol), not the full grid; the IS peaks are therefore even more suspect than exhaustive-grid maxima.
+4. **One broker, one feed**; real spread possibly worse than the tester's, which would worsen an edge that is already negative in OOS.
+5. Code and `.set` not published: exact reproduction impossible from this repository alone.
