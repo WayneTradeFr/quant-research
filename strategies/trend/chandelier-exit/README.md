@@ -299,6 +299,10 @@ MT5 protocol, read from the export headers: Chandelier Exit, BTCUSD H1, IC Marke
 | OOS 2023-2026 | C P50/0.5 | 993 | 250 | +0.144R | +143.3R | **49.9%** | 1.43 | **17.7R** | +34.0R |
 | OOS 2023-2026 | Baseline, no regression | 1,251 | 315 | +0.118R | +147.7R | 48.9% | 1.41 | **16.8R** | +30.2R |
 
+![Linear-regression versions vs baseline: cumulative R and drawdown](docs/linreg_cumulative_r.svg)
+
+![Linear-regression versions vs baseline: annual net R](docs/linreg_annual_r.svg)
+
 On my own feed the ranking is stronger than on the proxy: **P40/0.25 beats the baseline in expectancy and in sum of R, IS and OOS**, despite about 16% fewer trades. C filters harder: better drawdown and IS win rate, but its OOS sum (+143.3R) falls below both P40 (+154.2R) and the baseline (+147.7R). On my sum-first criterion, P40 is the main candidate and C stays the documented secondary, quality-first variant. The price of P40 is a more violent OOS path: DD 19.4R vs 16.8R baseline.
 
 Year detail I keep in view: OOS sum by year for P40 is 2023 +52.6R, 2024 +51.6R, **2025 +0.5R (nearly flat, vs +13.6R baseline)**, 2026 +49.6R; for C, 2025 is -2.3R. There is a regime where this filter costs me. Longs and shorts both stay positive in expectancy OOS for both versions. Costs: zero commission, swap is a drag, not the source — OOS price +164.1R vs swap -9.9R for P40; price +152.7R vs swap -9.5R for C.
@@ -323,6 +327,8 @@ The HMM does find a trend state (mean ER 0.57-0.65 vs 0.18-0.26 for the range st
 | 0.6 | 80 | +0.133R | +52.9R | 86 | +0.107R | +36.8R | 10.5R |
 | 0.7 | 74 | +0.141R | +52.3R | 84 | +0.075R | +25.1R | 14.8R |
 | 0.8 | 71 | +0.132R | +46.6R | 80 | +0.056R | +17.8R | 21.5R |
+
+![HMM hard filter: trades per year and sum of R by threshold](docs/hmm_frequency_sum_r.svg)
 
 No threshold reaches my declared 150 trades/year floor, so IS selection retains nothing; ex-top10 turns negative at every threshold, and tightening the threshold degrades OOS expectancy monotonically (+0.130R at 0.4 down to +0.056R at 0.8) — the signature of a filter selecting the past. The diagnostic explains why: **81% of baseline entries have P(trend) < 0.3, and they win** (+0.077R IS, +0.129R OOS). My breakout + ER >= 0.25 + EMA350 stack is already a regime filter; the slower 4h HMM arrives after it and mostly blocks profitable trades. On the Christmas window itself (descriptive, 3 proxy entries), the HMM would have blocked all three, including the December 24 winner.
 
