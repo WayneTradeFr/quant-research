@@ -255,3 +255,83 @@ The same frozen-protocol machinery used to reject 100 intraday gold strategies (
 - **Live demo**: combined Chandelier BTC **26 trades, approximately +0.39R expectancy**, the only demonstrated live edge in my demo, with honest caveats: small sample, and two trades (+5.27R, +4.28R) carry much of the net. On December 24, 2026, a trade closed at **+632.06 USD** on its positive trailing stop after floating around +1,300 USD at peak: the trailing mechanism giving back part of the move in exchange for staying in trends.
 
 Same gate, same plateau discipline: intraday gold rules rejected 0/100, BTC trend-following retained. The difference is the terrain, not the leniency of the test.
+
+## December 29, 2026 update: linear-regression filter (P40 and C) and HMM regime filter, BTC only
+
+On December 29, 2026, after a Christmas-range whipsaw sequence on my demo (9 closed BTC trades since December 24, 2 winners, -1,404.33 USD, about -2.81R), I asked a narrower question than "find a new strategy": can a filter cut this EA's false breakouts without killing the frequency that carries its sum of R? I tested two answers on **BTC only** — a linear-regression entry filter and a hidden Markov model (HMM) regime filter. I do not extend either conclusion to Nasdaq or gold here; those are separate per-asset tests.
+
+**Baseline for everything below.** Unless I say otherwise, the baseline is my current weekdays-only demo set, not the v3 EMA300 set documented above: breakout period 4 closes, Chandelier multiplier 2.25, ATR14, ER10 >= 0.25, EMA350, break-even at +0.7R, ADX < 14 exit and 15-bar time stop enabled, no new entries on Saturday/Sunday (open positions still managed over the weekend), 1% risk. Keeping the two baselines distinct matters: the levels below are not comparable with the v3 levels above, only with the same-baseline ablation next to them.
+
+### Linear regression: mechanism
+
+At each H1 signal bar, I fit a linear regression on the last P closes, the window ending at the signal bar, and I enter at the next open, so there is no look-ahead. In the retained "price vs regression" mode, a long entry additionally requires the signal close to sit at least k x ATR14 **above** the regression line's end value; a short requires it at least k x ATR14 **below**. In plain terms, the breakout must already be detached from the recent trend line in the trade direction, not just beyond the last few closes. Exits are unchanged.
+
+### Step 1 — proxy screen, 68 arms
+
+I declared four families before results, periods P in {20, 50, 100, 200} H1: **A** slope normalised by ATR, **B** fit quality R-squared, **C** price vs regression line, **D** a fixed slope + R-squared combination — **68 arms plus baseline**. Data: Binance BTCUSDT 1h spot (proxy, not my IC Markets feed), 5 bps round-trip spread, zero commission, swap excluded. I selected per family on IS 2018-2022 only (frequency >= 150/year, plateau by neighbour-mean sum of R per year), then ran one frozen OOS pass 2023-2026 (2026 partial) per retained family, with no retuning. My declared "pays" bar: IS expectancy at least baseline +0.01R with sum/year at least 90% of baseline, and OOS expectancy at least baseline with sum at least 90% of baseline.
+
+Proxy baseline: IS 311 trades/year, +0.080R, sum +124.9R, DD 15.0R; OOS 323/year, +0.123R, sum +158.3R, DD 15.9R.
+
+| Retained family (proxy) | IS /yr | IS exp. | IS sum | IS DD | OOS /yr | OOS exp. | OOS sum | OOS DD | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| A slope P20, s >= 0 | 241 | +0.137R | +165.3R | 15.9R | 253 | +0.117R | +117.7R | 23.1R | fails OOS |
+| B R-squared P100 >= 0.2 | 226 | +0.107R | +120.7R | 10.3R | 229 | +0.168R | +152.6R | 13.9R | passes |
+| C price vs line P50 >= 0.5 ATR | 239 | +0.136R | +162.5R | 17.0R | 255 | +0.142R | +143.6R | 14.9R | passes, narrowly |
+| D combined P50 | 154 | +0.100R | +77.2R | 16.4R | 159 | +0.190R | +119.9R | 13.5R | fails IS sum |
+
+The cleanest signal was family C coherence: **16/16 arms beat the baseline in both expectancy and sum IS**, across every period and threshold. Family B was coherent only at P100. Slope alone (A) collapsed OOS, and the stacked combination (D) halved frequency. Honest reading on the proxy: **the regression filter paid in quality — expectancy and drawdown — not in sum**; neither passing family beat the baseline OOS sum (+152.6R and +143.6R vs +158.3R). On my sum-of-R-first criterion, that alone did not justify replacing the demo set. It justified a frozen control on my own broker feed, candidate C first (P50, 0.5 ATR), B second.
+
+### Step 2 — my MT5 feed: genetic plateau P40/0.25 vs candidate C P50/0.5
+
+I then ran a genetic optimisation of the regression inputs in MT5 on my IC Markets feed: **243 passes, 166 effective mechanisms** after removing inert-parameter duplicates. I chose the plateau centre on **IS only**, by neighbour-median profit with profit-factor, drawdown and trade-count guardrails. The centre is **P40, threshold 0.25 ATR** — not the IS profit peak P30/0.25, whose neighbours were weaker. Candidate C (P50/0.5) was absent from those passes, so I ran it separately, frozen, on the same feed and split. That gives me two documented versions to compare head-to-head:
+
+- **P40/0.25** — plateau centre from my MT5 genetic optimisation, IS-selected.
+- **C P50/0.5** — proxy-selected candidate, stronger filter, documented as the quality/drawdown variant.
+
+MT5 protocol, read from the export headers: Chandelier Exit, BTCUSD H1, IC Markets (EU) Ltd, 50,000 USD deposit, 1:100 leverage, 88% history quality on the long exports, zero commission. Inputs identical IS vs OOS within each version; the only P40-vs-C differences are the regression period (40 vs 50) and threshold (0.25 vs 0.5 ATR). Deals split cleanly at January 1, 2023: IS entries 2018-2022, OOS entries 2023 to December 25, 2026. I recomputed R per position as net price + swap + commission divided by initial risk (|entry - initial stop| x volume).
+
+| Segment | Version | Trades | /yr | Exp. R | Sum R | Win rate | Payoff | DD R | Ex-top10 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| IS 2018-2022 | **P40/0.25** | 1,185 | 238 | **+0.236R** | **+279.4R** | 53.3% | 1.55 | 15.6R | +154.0R |
+| IS 2018-2022 | C P50/0.5 | 1,105 | 222 | +0.231R | +255.5R | **54.4%** | 1.48 | **13.3R** | +137.5R |
+| IS 2018-2022 | Baseline, no regression | 1,415 | 284 | +0.191R | +269.6R | 50.5% | 1.57 | 15.8R | +140.9R |
+| OOS 2023-2026 | **P40/0.25** | 1,048 | 263 | **+0.147R** | **+154.2R** | 49.8% | **1.45** | 19.4R | **+45.0R** |
+| OOS 2023-2026 | C P50/0.5 | 993 | 250 | +0.144R | +143.3R | **49.9%** | 1.43 | **17.7R** | +34.0R |
+| OOS 2023-2026 | Baseline, no regression | 1,251 | 315 | +0.118R | +147.7R | 48.9% | 1.41 | **16.8R** | +30.2R |
+
+On my own feed the ranking is stronger than on the proxy: **P40/0.25 beats the baseline in expectancy and in sum of R, IS and OOS**, despite about 16% fewer trades. C filters harder: better drawdown and IS win rate, but its OOS sum (+143.3R) falls below both P40 (+154.2R) and the baseline (+147.7R). On my sum-first criterion, P40 is the main candidate and C stays the documented secondary, quality-first variant. The price of P40 is a more violent OOS path: DD 19.4R vs 16.8R baseline.
+
+Year detail I keep in view: OOS sum by year for P40 is 2023 +52.6R, 2024 +51.6R, **2025 +0.5R (nearly flat, vs +13.6R baseline)**, 2026 +49.6R; for C, 2025 is -2.3R. There is a regime where this filter costs me. Longs and shorts both stay positive in expectancy OOS for both versions. Costs: zero commission, swap is a drag, not the source — OOS price +164.1R vs swap -9.9R for P40; price +152.7R vs swap -9.5R for C.
+
+**2026 alone (partial year, entries to December 25)** reverses the P40/C order without adding information, because it is the same 2026 subset of the OOS exports above: C 240 trades, +0.221R, sum +53.1R, win rate 53.3%, DD 10.1R; P40 254 trades, +0.195R, sum +49.6R, win rate 51.2%, DD 10.1R; baseline 303 trades, +0.176R, sum +53.2R, DD 12.6R. August 2026 alone carries 54-60% of each variant's annual sum and the ex-top10 is negative for all three: 2026 proves nothing on its own, and switching to C on this already-inspected window would be selecting on the window I just looked at.
+
+**My decision, December 29, 2026: I installed P40/0.25 on my demo, replacing the previous version.** This supersedes my December 24 "keep my set" decision above, on the strength of the same-feed IS + OOS sum advantage, not on the proxy. I judge it on a clean forward sample: 30 clean positions, sum of R and drawdown against criteria written before the results, no retuning of P40 or C on the inspected OOS. C remains documented, not installed.
+
+### HMM regime filter: tested, hard filter rejected
+
+The other candidate answer to the Christmas range was a regime model: only take entries when a hidden Markov model says "trend". I tested it as a hard entry filter on the same weekdays-only baseline, proxy data as in Step 1 (Binance BTCUSDT 1h, 5 bps, swap excluded).
+
+Protocol declared before results: Gaussian HMM, 3 states, on 4h bars; features known at the 4h close (standardised 24h drift, ER10 on 4h closes, log ATR14/price); **expanding annual refit** — the model for year Y is trained only on bars strictly before January 1 of Y; **filtered** probabilities only (forward pass, no smoothing), using the last completed 4h bar before the H1 signal bar, so no leakage. The "trend" state is the one with the highest training-mean ER. Entry allowed if P(trend) >= threshold, declared grid {0.4, 0.5, 0.6, 0.7, 0.8} plus OFF as ablation; selection on IS among thresholds keeping >= 150 trades/year, by neighbour-mean sum of R per year; OOS 2023-2026 frozen. Same "pays" bar as the regression test.
+
+The HMM does find a trend state (mean ER 0.57-0.65 vs 0.18-0.26 for the range state), and the entries it lets through have better IS expectancy (+0.120R to +0.141R vs +0.080R baseline). But that state is rare, and frequency collapses:
+
+| P(trend) threshold (proxy) | IS /yr | IS exp. | IS sum | OOS /yr | OOS exp. | OOS sum | OOS DD |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| OFF (baseline) | 311 | +0.080R | **+124.9R** | 323 | +0.123R | **+158.3R** | 15.9R |
+| 0.4 | 84 | +0.120R | +50.3R | 93 | +0.130R | +48.1R | **10.9R** |
+| 0.5 | 83 | +0.120R | +49.5R | 90 | +0.116R | +41.3R | 11.5R |
+| 0.6 | 80 | +0.133R | +52.9R | 86 | +0.107R | +36.8R | 10.5R |
+| 0.7 | 74 | +0.141R | +52.3R | 84 | +0.075R | +25.1R | 14.8R |
+| 0.8 | 71 | +0.132R | +46.6R | 80 | +0.056R | +17.8R | 21.5R |
+
+No threshold reaches my declared 150 trades/year floor, so IS selection retains nothing; ex-top10 turns negative at every threshold, and tightening the threshold degrades OOS expectancy monotonically (+0.130R at 0.4 down to +0.056R at 0.8) — the signature of a filter selecting the past. The diagnostic explains why: **81% of baseline entries have P(trend) < 0.3, and they win** (+0.077R IS, +0.129R OOS). My breakout + ER >= 0.25 + EMA350 stack is already a regime filter; the slower 4h HMM arrives after it and mostly blocks profitable trades. On the Christmas window itself (descriptive, 3 proxy entries), the HMM would have blocked all three, including the December 24 winner.
+
+**Verdict: I reject the HMM as a hard entry filter; it does not go on the demo.** Two legitimate follow-ups remain untested and would need their own declared protocol: reduced size instead of blocking when P(trend) is low (judged on drawdown/Calmar, not expectancy), and the HMM as a regime tag in my live tracking, without touching entries.
+
+### Limits of this update
+
+1. **The OOS is not virgin.** 2023-2026 had already been inspected in earlier Chandelier work, and the genetic forward window was looked at before the frozen C control. P40 was selected on IS, but I read all OOS figures here as robustness checks, not independent validation. The clean forward sample from the December 29 demo installation is the deciding test.
+2. **Multiple testing is declared, not hidden**: 68 regression arms on the proxy, 243 genetic passes (166 effective mechanisms) on MT5, 5 HMM thresholds plus ablation. The defences are plateau/neighbour selection, family coherence (16/16 for price-vs-line IS), and same-feed frozen controls — not a claim that selection inflation is zero.
+3. **Proxy and MT5 levels differ** (feed, cost model, swap treatment, weekdays-only baseline vs the v3 EMA300 baseline above). I compare each variant only against its same-route baseline.
+4. **Drawdown and concentration remain the cost**: P40 OOS DD 19.4R, top-10 positions are 71% of its OOS sum (ex-top10 still +45.0R), 2025 nearly flat. A better expectancy did not make this a smooth equity curve.
+5. BTC only, H1 only, one broker feed for the deciding numbers, 88% history quality on the long MT5 exports. Nothing here transfers automatically to another asset or timeframe.
