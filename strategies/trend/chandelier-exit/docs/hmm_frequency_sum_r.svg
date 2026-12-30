@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" font-family="Helvetica,Arial,sans-serif" font-size="12"><rect width="900" height="540" fill="#ffffff"/>
+<text x="72" y="26" font-size="16" font-weight="bold" fill="#111">HMM hard filter: frequency collapses, sum of R follows (proxy)</text>
+<text x="72" y="44" fill="#6b7280">Bars: trades/year. Line: sum of R. Binance BTCUSDT 1h proxy, 5 bps, swap excluded. Threshold = minimum P(trend).</text>
+<text x="251.0" y="68" text-anchor="middle" font-weight="bold" fill="#111">IS 2018-2022 (selection)</text>
+<line x1="72" x2="430" y1="438.0" y2="438.0" stroke="#e5e7eb"/><text x="65" y="442.0" text-anchor="end" fill="#374151">0</text>
+<line x1="72" x2="430" y1="337.4" y2="337.4" stroke="#e5e7eb"/><text x="65" y="341.4" text-anchor="end" fill="#374151">100</text>
+<line x1="72" x2="430" y1="236.9" y2="236.9" stroke="#e5e7eb"/><text x="65" y="240.9" text-anchor="end" fill="#374151">200</text>
+<line x1="72" x2="430" y1="136.3" y2="136.3" stroke="#e5e7eb"/><text x="65" y="140.3" text-anchor="end" fill="#374151">300</text>
+<text x="437" y="442.0" fill="#b45309">0R</text>
+<text x="437" y="341.4" fill="#b45309">50R</text>
+<text x="437" y="240.9" fill="#b45309">100R</text>
+<text x="437" y="140.3" fill="#b45309">150R</text>
+<rect x="82.8" y="125.4" width="38" height="312.6" fill="#6b7280" opacity=".82"/><text x="101.8" y="120.4" text-anchor="middle" font-weight="bold" fill="#6b7280">311</text>
+<circle cx="101.8" cy="186.8" r="4" fill="#b45309"/><text x="101.8" y="177.8" text-anchor="middle" font-weight="bold" fill="#b45309">125R</text>
+<text x="101.8" y="458" text-anchor="middle" fill="#374151">OFF</text>
+<rect x="142.5" y="353.5" width="38" height="84.5" fill="#2563eb" opacity=".82"/><text x="161.5" y="348.5" text-anchor="middle" font-weight="bold" fill="#2563eb">84</text>
+<circle cx="161.5" cy="336.8" r="4" fill="#b45309"/><text x="161.5" y="327.8" text-anchor="middle" font-weight="bold" fill="#b45309">50R</text>
+<text x="161.5" y="458" text-anchor="middle" fill="#374151">0.4</text>
+<rect x="202.2" y="354.9" width="38" height="83.1" fill="#2563eb" opacity=".82"/><text x="221.2" y="349.9" text-anchor="middle" font-weight="bold" fill="#2563eb">83</text>
+<circle cx="221.2" cy="338.4" r="4" fill="#b45309"/><text x="221.2" y="329.4" text-anchor="middle" font-weight="bold" fill="#b45309">50R</text>
+<text x="221.2" y="458" text-anchor="middle" fill="#374151">0.5</text>
+<rect x="261.8" y="357.7" width="38" height="80.3" fill="#2563eb" opacity=".82"/><text x="280.8" y="352.7" text-anchor="middle" font-weight="bold" fill="#2563eb">80</text>
+<circle cx="280.8" cy="331.6" r="4" fill="#b45309"/><text x="280.8" y="322.6" text-anchor="middle" font-weight="bold" fill="#b45309">53R</text>
+<text x="280.8" y="458" text-anchor="middle" fill="#374151">0.6</text>
+<rect x="321.5" y="363.4" width="38" height="74.6" fill="#2563eb" opacity=".82"/><text x="340.5" y="358.4" text-anchor="middle" font-weight="bold" fill="#2563eb">74</text>
+<circle cx="340.5" cy="332.8" r="4" fill="#b45309"/><text x="340.5" y="323.8" text-anchor="middle" font-weight="bold" fill="#b45309">52R</text>
+<text x="340.5" y="458" text-anchor="middle" fill="#374151">0.7</text>
+<rect x="381.2" y="366.8" width="38" height="71.2" fill="#2563eb" opacity=".82"/><text x="400.2" y="361.8" text-anchor="middle" font-weight="bold" fill="#2563eb">71</text>
+<circle cx="400.2" cy="344.3" r="4" fill="#b45309"/><text x="400.2" y="335.3" text-anchor="middle" font-weight="bold" fill="#b45309">47R</text>
+<text x="400.2" y="458" text-anchor="middle" fill="#374151">0.8</text>
+<polyline points="101.8,186.8 161.5,336.8 221.2,338.4 280.8,331.6 340.5,332.8 400.2,344.3" fill="none" stroke="#b45309" stroke-width="2.4"/>
+<line x1="72" x2="430" y1="287.1" y2="287.1" stroke="#dc2626" stroke-dasharray="5 4"/><text x="430" y="282.1" text-anchor="end" fill="#dc2626">150/yr floor</text>
+<text x="671.0" y="68" text-anchor="middle" font-weight="bold" fill="#111">OOS 2023-2026 (frozen, inspected)</text>
+<line x1="492" x2="850" y1="438.0" y2="438.0" stroke="#e5e7eb"/><text x="485" y="442.0" text-anchor="end" fill="#374151">0</text>
+<line x1="492" x2="850" y1="337.4" y2="337.4" stroke="#e5e7eb"/><text x="485" y="341.4" text-anchor="end" fill="#374151">100</text>
+<line x1="492" x2="850" y1="236.9" y2="236.9" stroke="#e5e7eb"/><text x="485" y="240.9" text-anchor="end" fill="#374151">200</text>
+<line x1="492" x2="850" y1="136.3" y2="136.3" stroke="#e5e7eb"/><text x="485" y="140.3" text-anchor="end" fill="#374151">300</text>
+<text x="857" y="442.0" fill="#b45309">0R</text>
+<text x="857" y="341.4" fill="#b45309">50R</text>
+<text x="857" y="240.9" fill="#b45309">100R</text>
+<text x="857" y="140.3" fill="#b45309">150R</text>
+<rect x="502.8" y="113.1" width="38" height="324.9" fill="#6b7280" opacity=".82"/><text x="521.8" y="108.1" text-anchor="middle" font-weight="bold" fill="#6b7280">323</text>
+<circle cx="521.8" cy="119.6" r="4" fill="#b45309"/><text x="521.8" y="110.6" text-anchor="middle" font-weight="bold" fill="#b45309">158R</text>
+<text x="521.8" y="458" text-anchor="middle" fill="#374151">OFF</text>
+<rect x="562.5" y="344.5" width="38" height="93.5" fill="#2563eb" opacity=".82"/><text x="581.5" y="339.5" text-anchor="middle" font-weight="bold" fill="#2563eb">93</text>
+<circle cx="581.5" cy="341.3" r="4" fill="#b45309"/><text x="581.5" y="332.3" text-anchor="middle" font-weight="bold" fill="#b45309">48R</text>
+<text x="581.5" y="458" text-anchor="middle" fill="#374151">0.4</text>
+<rect x="622.2" y="347.8" width="38" height="90.2" fill="#2563eb" opacity=".82"/><text x="641.2" y="342.8" text-anchor="middle" font-weight="bold" fill="#2563eb">90</text>
+<circle cx="641.2" cy="354.9" r="4" fill="#b45309"/><text x="641.2" y="345.9" text-anchor="middle" font-weight="bold" fill="#b45309">41R</text>
+<text x="641.2" y="458" text-anchor="middle" fill="#374151">0.5</text>
+<rect x="681.8" y="351.1" width="38" height="86.9" fill="#2563eb" opacity=".82"/><text x="700.8" y="346.1" text-anchor="middle" font-weight="bold" fill="#2563eb">86</text>
+<circle cx="700.8" cy="364.0" r="4" fill="#b45309"/><text x="700.8" y="355.0" text-anchor="middle" font-weight="bold" fill="#b45309">37R</text>
+<text x="700.8" y="458" text-anchor="middle" fill="#374151">0.6</text>
+<rect x="741.5" y="353.1" width="38" height="84.9" fill="#2563eb" opacity=".82"/><text x="760.5" y="348.1" text-anchor="middle" font-weight="bold" fill="#2563eb">84</text>
+<circle cx="760.5" cy="387.5" r="4" fill="#b45309"/><text x="760.5" y="378.5" text-anchor="middle" font-weight="bold" fill="#b45309">25R</text>
+<text x="760.5" y="458" text-anchor="middle" fill="#374151">0.7</text>
+<rect x="801.2" y="357.3" width="38" height="80.7" fill="#2563eb" opacity=".82"/><text x="820.2" y="352.3" text-anchor="middle" font-weight="bold" fill="#2563eb">80</text>
+<circle cx="820.2" cy="402.2" r="4" fill="#b45309"/><text x="820.2" y="393.2" text-anchor="middle" font-weight="bold" fill="#b45309">18R</text>
+<text x="820.2" y="458" text-anchor="middle" fill="#374151">0.8</text>
+<polyline points="521.8,119.6 581.5,341.3 641.2,354.9 700.8,364.0 760.5,387.5 820.2,402.2" fill="none" stroke="#b45309" stroke-width="2.4"/>
+<line x1="492" x2="850" y1="287.1" y2="287.1" stroke="#dc2626" stroke-dasharray="5 4"/><text x="850" y="282.1" text-anchor="end" fill="#dc2626">150/yr floor</text>
+<rect x="72" y="486" width="18" height="10" fill="#2563eb"/><text x="96" y="495" fill="#111">Trades/year (HMM on)</text><rect x="292" y="486" width="18" height="10" fill="#6b7280"/><text x="316" y="495" fill="#111">OFF ablation</text><line x1="452" x2="478" y1="491" y2="491" stroke="#b45309" stroke-width="3"/><text x="484" y="495" fill="#111">Sum of R</text>
+<text x="72" y="520" fill="#6b7280">No threshold keeps the frequency floor: the hard HMM filter is rejected; expectancy gains do not compensate the lost trades.</text></svg>
